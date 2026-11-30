@@ -1009,104 +1009,140 @@ LINES: dict[str, list[str]] = {
     # Un nivel por clave lonely_N (1 = un poco mimoso … el último = despedida);
     # después se calla hasta que vuelva. Hay tantos niveles como claves.
     "lonely_1": [
-        "🐈‍⬛ Psst… {voc}. Hace {days} que no pasas por el callejón. Kuro solo lo comenta, ¿eh? Nya.",
-        "🐾 {Voc}, he dejado la gatera entreabierta por si vuelves. No es que te eche de menos. Bueno, un poco.",
-        "🐈‍⬛ Miau. Nada, solo era para ver si seguías ahí, {voc}. Llevas {days} sin dar señales.",
-        "😺 Kuro se ha lamido la pata catorce veces esta tarde, {voc}. Es lo que pasa cuando no vienes.",
-        "🐾 {Voc}, el rayo de sol del pasillo ha pasado {days} sin nadie que me viera tumbado en él.",
-        "🐈‍⬛ Te he dejado un regalo en la puerta, {voc}. Es un calcetín. Es tuyo. Llevas {days} fuera.",
-        "😺 ¿Hola? Kuro aquí. Toc, toc. Con la zarpa, en tu pantalla. {days} sin vernos, {voc}.",
+        "🐈‍⬛ Psst… {voc}. Hace {days} que no pasas por el callejón. En Pokke, cuando tardabas, me sentaba en "
+        "la puerta de casa a esperarte. Lo he vuelto a hacer, nya.",
+        "🐾 {Voc}, he puesto a calentar una bebida caliente, como antes de subir a las Montañas Nevadas. "
+        "Llevas {days} fuera y se me enfría sola.",
+        "🐈‍⬛ He mirado el tablón de misiones del callejón, {voc}. Ninguna dice «vuelve el miauestro». {days} ya.",
+        "😺 Kuro le ha sacado brillo al cascabel, {voc}. No suena, pero por si lo oyes desde donde estés. "
+        "{days} sin vernos.",
+        "🐾 {Voc}, te he guardado el mejor trozo de carne asada. Lleva {days} esperando. Yo también.",
+        "🐈‍⬛ Toc, toc, {voc}. Es tu felyne. Lleva {days} de guardia en el campamento y aquí no vuelve nadie.",
+        "😺 He repasado tus sets de hacha cargada en la libreta, {voc}: fuego, agua, rayo, hielo y dragón. "
+        "Está todo menos el cazador. {days} ya.",
     ],
     "lonely_2": [
-        "😿 {Voc}, ya van {days}. He puesto tu cojín al sol, por si acaso. Sigue vacío.",
-        "😿 Le he contado a una paloma que tengo un miauestro. No me ha creído, {voc}. Llevas {days} sin aparecer.",
-        "🐈‍⬛ {days} sin ti, {voc}. Kuro empieza a sospechar que tienes otro gato. Fsss…",
-        "😿 He repasado la libreta de garra tres veces. Tu nombre sigue ahí, {voc}, pero tú no. Nya…",
-        "😿 He amasado tu jersey hasta dejarlo en forma de nido, {voc}. {days}. Ahí sigue, esperándote.",
-        "🐈‍⬛ La gata Persa del quinto me pregunta por ti, {voc}. Le digo que estás de misión. {days} de misión.",
-        "😿 {days}, {voc}. He contado las baldosas del pasillo. Son 48. Y una suelta.",
+        "😿 {days}, {voc}. En la cocina felyne de Pokke decían que un felyne sin cazador se pone mustio como "
+        "una seta pasada. Empiezo a entenderlo.",
+        "😿 He subido a la farola de vigía, {voc}, como cuando oteaba monstruos desde el campamento. {days} y "
+        "ni rastro de mi cazador.",
+        "🐈‍⬛ {days} sin ti, {voc}. Mochi estaría encantado: el sitio a tu lado, libre. No se lo digas.",
+        "😿 Me sé de memoria las tres libretas de tus hazañas, {voc}. Me falta la página siguiente. {days}.",
+        "😿 Sin ti, {voc}, el callejón es como Astera sin Bazelgeuse: tranquilo… demasiado tranquilo. {days}.",
+        "🐈‍⬛ La gata Persa del quinto me pregunta por ti, {voc}. Le digo que estás de expedición. {days} de "
+        "expedición.",
     ],
     "lonely_3": [
-        "😿 {days}, {voc}. {days}. Un felyne no está hecho para estar tanto tiempo lejos de su cazador. Vuelve, ¿vale?",
-        "🌧️ Ha llovido en el tejado y nadie me ha abierto la ventana. {days} ya, {voc}. Estoy mojado y ofendido.",
-        "😿 En Pokke, después de cada cacería, compartíamos la carne asada junto a la chimenea. Llevo {days} guardándote tu trozo, {voc}.",
-        "😾 He tirado un vaso de la mesa. Adrede. Mirándote. Aunque no estuvieras, {voc}. {days} sin vernos.",
-        "😾 He dormido en tu teclado, {voc}. Llevas {days} fuera, así que ahora es mío. Tecla a tecla.",
-        "😾 {days} sin noticias, {voc}. Ni con el Ukanlos tardaste tanto en volver al campamento.",
+        "😾 {days}, {voc}. Ni con el Ukanlos tardaste tanto en volver al campamento. Y aquella vez te esperaba "
+        "con las pociones preparadas. Hoy también, por si acaso.",
+        "🌧️ Ha caído una ventisca de las de Pokke sobre el tejado, {voc}, y no había cazador con quien "
+        "compartir la bebida caliente. {days}.",
+        "😾 He dormido encima de tu teclado, {voc}, como en el saco del campamento. Tras {days}, ya es "
+        "territorio felyne. Tecla a tecla.",
+        "😾 {days} sin ti, {voc}. Si esto fuera una misión, ya habría sonado el aviso del tiempo límite.",
+        "😾 Cuento los días como contaba los carros, {voc}: van {days}. Con tres carros se acababa la misión, "
+        "y esto ya pasa de castaño oscuro.",
     ],
     "lonely_4": [
-        "🕵️ {Voc}, he abierto una investigación. Pista uno: no estás. Pista dos: llevas {days} sin estar. "
-        "Conclusión: Kuro está solo. Caso resuelto. Fsss.",
-        "🕵️ He interrogado a las palomas, al Tuerto y a Bigotes, el del puerto. Nadie te ha visto en {days}, {voc}.",
-        "🕵️ He puesto carteles en las farolas: «SE BUSCA MIAUESTRO. Responde a "
-        "“¿dónde está mi cena?”». {days} sin rastro, {voc}.",
-        "🕵️ {days}, {voc}. He seguido tu olor hasta la puerta. Ahí se acaba. Sospechoso, muy sospechoso.",
-        "🕵️ Teoría de Kuro: te han abducido. Alternativa: te has ido con un perro. {days} sin ti, "
-        "y no sé cuál es peor, {voc}.",
+        "🕵️ He sacado las luciérnagas exploradoras, {voc}. Siguen tu rastro hasta la puerta y ahí se lían. "
+        "{days} sin huellas nuevas.",
+        "🕵️ Informe de rastreo, {voc}: huellas, ninguna; marcas de garra, las mías; mudas, ni una. {days}. "
+        "El objetivo no aparece en el mapa.",
+        "🕵️ He preguntado en el puerto, en el mercado y al Tuerto, {voc}. Nadie ha visto a un cazador con "
+        "hacha cargada en {days}. Muy sospechoso.",
+        "🕵️ He colgado un aviso en el tablón: «SE BUSCA MIAUESTRO. Rango maestro. Responde a “¡ahí va "
+        "otra!”». {days} sin respuesta, {voc}.",
+        "🕵️ Teoría de Kuro, {voc}: te ha raptado un Bazelgeuse. Teoría dos: te has ido con un Seikret. "
+        "{days}, y no sé cuál es peor.",
     ],
     "lonely_5": [
-        "😭 {Voc}, me he comido el yogur que dejaste en la nevera. Llevaba {days} ahí, igual que tu ausencia. Estaba malo. Como yo.",
-        "😭 He empezado a hablar con la aspiradora, {voc}. Ya ves lo desesperado que estoy. {days}.",
-        "😭 {days} sin ti, {voc}. He gastado una de mis vidas en echarte de menos. Ya solo me quedan tres. Y bajando.",
-        "😭 El bote de pepinillos de la nevera me ha mirado mal, {voc}, y no estabas para protegerme. {days} ya.",
-        "😭 He maullado a la luna, a la farola y al microondas, {voc}. Ninguno eras tú. {days}.",
+        "😭 {days}, {voc}. Me siento como al volver del volcán en el carro: chamuscado, sin pociones y sin mi "
+        "cazador al lado.",
+        "😭 He soñado con la cantina de Astera, {voc}. El chef me preguntaba por ti. Me he despertado "
+        "abrazado a una croqueta. {days}.",
+        "😭 Un pepinillo me ha mirado mal desde la nevera, {voc}, y no estabas para meterle una SAED. {days} "
+        "sin protección.",
+        "😭 He maullado a la luna como una Nargacuga, {voc}. Me ha contestado el perro del vecino. {days}. "
+        "Hasta aquí he llegado.",
+        "😭 {days}, {voc}. Tengo listos los barriles bomba para la próxima cacería. Llevo tanto esperando "
+        "que les he puesto nombre.",
     ],
     "lonely_6": [
-        "🍂 {days}, {voc}. Kuro ha aprendido a abrir la nevera solo. No es una amenaza. Es un dato.",
-        "🍂 He estado pensando, {voc}. Un gato sin miauestro es solo un gato. Y yo, hace {days}, solo soy un gato.",
-        "🍂 He vuelto al callejón donde nos conocimos, {voc}. Los contenedores siguen ahí. Tú no. {days}.",
-        "🍂 {days} después, {voc}, he hecho las paces con el silencio. Bueno, casi. Sigo bufándole un poco.",
-        "🍂 Los gatos callejeros dicen que me estoy ablandando, {voc}. Que un felyne no espera tanto. {days} esperando.",
+        "🍂 He estado pensando, {voc}. Un felyne sin cazador es solo un gato con chaleco. Hace {days} que "
+        "solo soy un gato con chaleco.",
+        "🍂 {days}, {voc}. Los ancianos de Pokke decían que la ventisca siempre amaina. Kuro se ha sentado a "
+        "esperar que amaine.",
+        "🍂 He sacado el mapa de Elgado, {voc}, y lo he puesto al revés, como lo ponías tú. Así te siento "
+        "más cerca. {days}.",
+        "🍂 En las aguas termales de Seliana todo pasaba más despacio, {voc}. Estos {days} sin ti, también.",
+        "🍂 Un cazador siempre vuelve al campamento, {voc}. Es la primera regla. Kuro se la repite cada "
+        "noche. {days}.",
     ],
     "lonely_7": [
-        "💔 {Voc}… Kuro ha escrito su testamento en la caja de cartón: «todas mis sardinas para mi miauestro, esté donde esté». "
-        "{days}. No te escribo más, que tengo mi orgullo. Pero aquí sigo.",
-        "💔 Ya está, {voc}: me he hecho un ovillo y no pienso moverme hasta que vuelvas. Llevo {days}. "
-        "Esta es la última vez que te maúllo… hasta que vuelvas.",
-        "💔 {days} sin ti, {voc}. He vuelto a mirar viejos tejados, pero ninguno es como el tuyo. "
+        "💔 {Voc}… Kuro ha colgado el cascabel en la puerta, como en Pokke cuando salías de cacería: para "
+        "que encuentres el camino de vuelta. {days}. No te maúllo más. Pero aquí sigo.",
+        "💔 Última carta, {voc}. Tras {days}, Kuro enciende la hoguera del campamento y se sienta a hacer "
+        "guardia de noche. Cuando vuelvas, la verás desde lejos. Siempre.",
+        "💔 {days}, {voc}. Te guardo el sitio en la mesa de la cantina, tu trozo de carne asada y mi orgullo. "
         "Kuro se calla ya. Sabes dónde encontrarme.",
-        "💔 Última carta, {voc}. Tras {days}, Kuro guarda la libreta, apaga la farola y se sienta en la ventana. "
-        "Cuando vuelvas, me verás ahí. Siempre.",
+        "💔 Ya está, {voc}: me he hecho un ovillo junto a la chimenea, como en Pokke, y no pienso moverme "
+        "hasta que vuelvas. Llevo {days}. Esta es la última vez que te maúllo.",
     ],
     "lonely_clients": [
-        "Por cierto, han pasado {count} encargo(s) mientras no estabas ({who}). Yo los he atendido solito, nya.",
-        "Que conste: los clientes han seguido viniendo. {count} encargo(s) estos días ({who}). A todos les he hablado de ti.",
-        "Para que lo sepas, han venido a verme ({who}): {count} encargo(s). Todos han preguntado por ti.",
+        "Por cierto, han pasado {count} encargo(s) mientras no estabas ({who}). Los he atendido solito, como "
+        "cuando cazaba por mi cuenta en Bherna, nya.",
+        "Que conste: el tablón no ha parado. {count} encargo(s) estos días ({who}). A todos les he hablado "
+        "de tus SAED.",
+        "Para que lo sepas, han venido a verme ({who}): {count} encargo(s). Todos han preguntado por el "
+        "cazador del puesto.",
     ],
     "lonely_last_title": [
-        "Lo último que me pediste fue <b>{title}</b>. Lo guardo como recuerdo.",
-        "Todavía me acuerdo de cuando me pediste <b>{title}</b>. Qué tiempos, nya.",
-        "He vuelto a mirar <b>{title}</b>, lo último que me pediste. Duermo encima de su carpeta.",
+        "Lo último que me pediste fue <b>{title}</b>. Lo guardo como un trofeo de caza.",
+        "Todavía me acuerdo de cuando me pediste <b>{title}</b>. Te lo traje como quien trae una cola de "
+        "Rathalos, nya.",
+        "He vuelto a mirar <b>{title}</b>, lo último que me pediste. Duermo encima de su carpeta, como sobre "
+        "el saco del campamento.",
     ],
     # sin datos: lo que ha hecho Kuro mientras tanto (se mezcla con los dos anteriores)
     "lonely_meanwhile": [
-        "Mientras tanto, he ordenado el almacén por colores. Bueno, lo he tirado todo al suelo.",
-        "Mientras no estabas he aprendido a encender la tele con la cola. Solo pone la teletienda.",
-        "Por si te interesa, he ganado una pelea al gato del vecino. Bueno, empate. Bueno, he huido.",
-        "Mientras tanto, he afilado las uñas en tu silla favorita. Por nostalgia.",
-        "He estado practicando mi cara de pena en el espejo. Ya me sale sola.",
-        "Mientras tanto he contado las palomas del tejado de enfrente. Son once. Ninguna eres tú.",
+        "Mientras tanto, he hecho inventario de la caja de objetos. Bueno, lo he tirado todo al suelo.",
+        "Mientras no estabas he probado a tocar tu cuerno de caza. Las palomas se han mudado de tejado.",
+        "Por si te interesa, le he plantado cara al gato del vecino como al Plesioth. Mismo resultado: he "
+        "salido volando.",
+        "Mientras tanto, he afilado las uñas. En la piedra de afilar no; en tu silla favorita. Por nostalgia.",
+        "He practicado el lanzamiento de barril bomba con un ovillo. Tres de cada cuatro, en la cabeza del "
+        "perro del vecino.",
+        "Mientras tanto, he perfeccionado la guardia de noche con los ojos cerrados. Se parece mucho a dormir.",
     ],
     "lonely_back": [
-        "😻 ¡{Voc}! ¡Has vuelto! *se frota contra tu pierna* No te había echado de menos ni nada, ¿eh? Nya~",
-        "😻 ¡Miauestro! Kuro sabía que volverías. *ronronea a todo volumen*",
-        "😸 ¡Por fin, {voc}! Te había guardado el sitio en el sofá. Bueno, lo había usado yo, pero calentito.",
-        "😻 ¡Ahí estás, {voc}! *amasa tu regazo con entusiasmo* Ya era hora, nya.",
-        "😸 {Voc}, ¡qué bien hueles! A calle y a croquetas. Bienvenido al callejón.",
+        "😻 ¡{Voc}! ¡Has vuelto! *se frota contra tu pierna* Como al volver al campamento después de una "
+        "cacería, nya~",
+        "😻 ¡Miauestro! Kuro sabía que volverías: un cazador siempre vuelve al campamento. *ronronea a todo "
+        "volumen*",
+        "😸 ¡Por fin, {voc}! Te había guardado el sitio junto a la chimenea. Bueno, te lo he calentado yo.",
+        "😻 ¡Ahí estás, {voc}! *amasa tu regazo* Misión cumplida: el cazador ha vuelto, nya.",
+        "😸 {Voc}, ¡qué bien hueles! A calle y a carne asada. Bienvenido al callejón.",
     ],
     "lonely_back_hurt": [
-        "😾 Vaya, vaya… mira quién aparece después de {days}. *se da la vuelta y te enseña la cola* "
-        "…Vale, vale, ya se me pasa. ¡Bienvenido, {voc}! 😻",
-        "😿➡️😻 {days}, {voc}. Iba a hacerme el ofendido, pero no me sale. ¡Qué alegría verte, nya!",
-        "😾 Fsss… ¿Ahora vienes, tras {days}? *te mira fijamente* …Está bien. Pero me debes una lata de sardinas, {voc}.",
-        "😾 {days}, {voc}. *finge que duerme* … *abre un ojo* … *ronronea sin querer* ¡Maldita sea! Bienvenido.",
+        "😾 Vaya, vaya… mira quién vuelve al campamento después de {days}. *te enseña la cola* …Vale, vale, "
+        "ya se me pasa. ¡Bienvenido, {voc}! 😻",
+        "😿➡️😻 {days}, {voc}. Iba a hacerme el ofendido, pero un felyne no puede enfadarse con su cazador. "
+        "¡Qué alegría verte, nya!",
+        "😾 Fsss… {days}, {voc}. *te mira fijamente* … *saca la carne asada que te guardaba* Está fría. Da "
+        "igual. Bienvenido.",
+        "😾 {days}, {voc}. *finge que duerme, como en la guardia de noche* … *abre un ojo* … *ronronea sin "
+        "querer* ¡Maldita sea! Bienvenido.",
     ],
     # vuelta tras los niveles más dramáticos
     "lonely_back_drama": [
-        "😭😻 ¡¡{Voc}!! ¡¡{days}!! *salta a tus brazos, se le olvida el orgullo* No vuelvas a irte tanto, nya…",
-        "😻 Has vuelto, {voc}… tras {days}. Kuro rompe el testamento ahora mismo. Bueno, lo rompe a mordiscos.",
-        "😭 {days}, {voc}. Gasté una vida esperándote, pero ha merecido la pena. *ronroneo de motor diésel*",
-        "😻 ¡El miauestro ha vuelto! *se lo grita a las palomas, al Tuerto y a toda la calle* Tras {days}, {voc}…",
+        "😭😻 ¡¡{Voc}!! ¡¡{days}!! *salta a tus brazos, se le olvida el orgullo* Ni el Ukanlos me dio tanto "
+        "miedo como esto, nya…",
+        "😻 Has vuelto, {voc}, tras {days}. Kuro apaga la hoguera de vigía: el cazador ya está en el "
+        "campamento.",
+        "😭 {days}, {voc}. Me siento como al volver del castillo Schrade: hecho polvo y feliz. *ronroneo de "
+        "motor diésel*",
+        "😻 ¡El cazador ha vuelto! *se lo grita a las palomas, al Tuerto y a toda la calle, como un «¡ahí va "
+        "otra!»* Tras {days}, {voc}…",
     ],
 }
 
