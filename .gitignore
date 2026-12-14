@@ -39,3 +39,6 @@ htmlcov/
 
 # Ajustes locales de Claude Code
 .claude/settings.local.json
+
+# chuleta de despliegue local (no se sube)
+DESPLIEGUE.md
