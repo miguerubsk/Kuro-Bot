@@ -7,9 +7,9 @@ from bs4 import BeautifulSoup
 
 from .models import Details, PostInfo
 
-ALLOWED_HOSTS = ("web.example", "web.example")
-COVER_HOSTS = ALLOWED_HOSTS + ("anilist.co",)
-PASTE_RE = re.compile(r"^https?://paste\.la web\.net/\?v=(\d+)")
+from . import identity
+
+COVER_HOSTS = ("anilist.co",)   # además de los de la web
 
 _CREDIT_RE = re.compile(r"\s*[\[(](?:escrito|written|fuente|source)[^\])]*[\])]\s*$", re.I)
 _ICON_RE = re.compile(r"switchmodo\.com|/(?:Season|Capitulos\d*|Downicon\w*|DownloadIcon\w*)\.png$", re.I)
@@ -30,11 +30,11 @@ def _host_in(url: str, hosts, schemes=("http", "https")) -> bool:
 
 
 def is_allowed_url(url: str) -> bool:
-    return _host_in(url, ALLOWED_HOSTS)
+    return _host_in(url, identity.HOSTS)
 
 
 def is_cover_url(url: str) -> bool:
-    return _host_in(url, COVER_HOSTS, schemes=("https",))
+    return _host_in(url, identity.HOSTS + COVER_HOSTS, schemes=("https",))
 
 
 def clean_title(title: str) -> str:
@@ -50,7 +50,7 @@ def parse_post_html(page_html: str, post_id: int, url: str, fallback_title: str 
     page_title = soup.title.get_text(strip=True) if soup.title else ""
     return PostInfo(
         post_id=post_id, title=_title(soup, fallback_title) or page_title, url=url, paste_url=paste_url,
-        paste_id=PASTE_RE.match(paste_url).group(1) if paste_url else None,
+        paste_id=identity.PASTE_RE.match(paste_url).group(1) if paste_url else None,
         airing="category-en-emision" in classes or _ficha_says_airing(article), label=_label(page_title),
         movie="category-pelicula" in classes,
     )
@@ -59,9 +59,9 @@ def parse_post_html(page_html: str, post_id: int, url: str, fallback_title: str 
 def _paste_url(soup) -> str | None:
     """El enlace al paste: el del botón de descarga o, si no, el primero que lo sea."""
     a = soup.select_one("a.DownloadV1[href]")
-    if a and PASTE_RE.match(a["href"]):
+    if a and identity.PASTE_RE.match(a["href"]):
         return a["href"]
-    return next((a["href"] for a in soup.find_all("a", href=True) if PASTE_RE.match(a["href"])), None)
+    return next((a["href"] for a in soup.find_all("a", href=True) if identity.PASTE_RE.match(a["href"])), None)
 
 
 def _own_article(soup, post_id: int):
@@ -144,5 +144,5 @@ def _synopsis(cell) -> str:
     if cell is None:
         return ""
     lines = [l.strip() for l in cell.get_text("\n").split("\n") if l.strip()]
-    text = " ".join(l for l in lines if not re.search(r"nombre[- ]?web", l, re.I))
+    text = " ".join(l for l in lines if not identity.NAME_RE.search(l))
     return _CREDIT_RE.sub("", text).strip()

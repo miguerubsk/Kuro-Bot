@@ -24,6 +24,7 @@ class Texts:
             commands = ["/pedir nombre — buscar un anime", "/pendientes — encargos por decidir"]
             if tracking:
                 commands.append("/seguimientos — todo lo que se vigila cada semana")
+            commands.append("/audios — revisar que todo tenga el audio japonés y los subs por defecto")
             commands += ["/id — número de este chat", "/ayuda — esta ayuda"]
             blocks = [say("help_intro_boss"), say("help_how_boss")]
             if tracking:

@@ -183,8 +183,8 @@ class FakeCatalog:
 
 class FakeSite:
     def __init__(self):
-        self.results = [SearchResult(11, "Anime A", "https://web.example/a"),
-                        SearchResult(12, "Anime A 2nd Season", "https://web.example/a2")]
+        self.results = [SearchResult(11, "Anime A", "https://anime.example/a"),
+                        SearchResult(12, "Anime A 2nd Season", "https://anime.example/a2")]
         self.with_details = True
 
     async def search_with_aliases(self, query):
@@ -199,7 +199,7 @@ class FakeSite:
         return {i: Details(synopsis="Sinopsis " * 5, episodes="12") for i in ids} if self.with_details else {}
 
     async def get_post(self, url, post_id, title=""):
-        return PostInfo(post_id, title or f"Post {post_id}", url, f"https://paste.web.example/?v={post_id}",
+        return PostInfo(post_id, title or f"Post {post_id}", url, f"https://paste.pastes.example/?v={post_id}",
                         str(post_id), False, "BD 1080p")
 
     async def post_by_id(self, post_id):
@@ -309,8 +309,8 @@ class TestSearch(KuroTest):
         self.assertIn(card.message_id, self.bot.deleted)
 
     async def test_blocked_anime(self):
-        self.site.results = [SearchResult(21, "One Piece", "https://web.example/op"),
-                             SearchResult(22, "One Piece Film: Red", "https://web.example/opr")]
+        self.site.results = [SearchResult(21, "One Piece", "https://anime.example/op"),
+                             SearchResult(22, "One Piece Film: Red", "https://anime.example/opr")]
         await self.type(FreeText, CLIENT, "one piece")
         from bot.persona.lines import LINES
         starts = {line.split("{")[0][:12] for line in LINES["blocked_anime"]}
@@ -319,8 +319,8 @@ class TestSearch(KuroTest):
         self.assertFalse(any("pick:" in d for m in self.bot.to(CLIENT) for d in self.buttons(m)))
         # aunque se busque por otro nombre, lo que salga de Naruto no se puede elegir
         self.site.with_details = False
-        self.site.results = [SearchResult(23, "Naruto: Shippuuden", "https://web.example/n"),
-                             SearchResult(24, "Boku no Hero", "https://web.example/b")]
+        self.site.results = [SearchResult(23, "Naruto: Shippuuden", "https://anime.example/n"),
+                             SearchResult(24, "Boku no Hero", "https://anime.example/b")]
         await self.type(FreeText, CLIENT, "shippuden")
         self.assertEqual(self.buttons(self.bot.to(CLIENT)[-1]), ["pick:24", "cancel"])
         # el miauestro sí puede
@@ -337,10 +337,10 @@ class TestSearch(KuroTest):
 
     async def test_movies_and_ovas_join_the_pack(self):
         self.site.with_details = False
-        self.site.results = [SearchResult(31, "Monster Musume no Iru Nichijou", "https://web.example/mm"),
-                             SearchResult(32, "Monster", "https://web.example/m"),
-                             SearchResult(33, "Monster Musume no Iru Nichijou OVA", "https://web.example/mmo"),
-                             SearchResult(34, "Gekijouban Monster Musume", "https://web.example/mmp")]
+        self.site.results = [SearchResult(31, "Monster Musume no Iru Nichijou", "https://anime.example/mm"),
+                             SearchResult(32, "Monster", "https://anime.example/m"),
+                             SearchResult(33, "Monster Musume no Iru Nichijou OVA", "https://anime.example/mmo"),
+                             SearchResult(34, "Gekijouban Monster Musume", "https://anime.example/mmp")]
         self.site.kinds = {34: {"pelicula"}}
         self.automator.season_info = [
             {"key": "mm", "season": "1", "base": "Monster Musume no Iru Nichijō"},
@@ -362,9 +362,9 @@ class TestSearch(KuroTest):
     async def test_movie_with_another_name_joins_its_series(self):
         """«Suzumiya Haruhi no Shoushitsu» no empieza por el nombre de la serie: lo dice AniList."""
         self.site.with_details = False
-        self.site.results = [SearchResult(41, "Suzumiya Haruhi no Yuuutsu", "https://web.example/h"),
-                             SearchResult(42, "Suzumiya Haruhi no Shoushitsu", "https://web.example/hs"),
-                             SearchResult(43, "Nagato Yuki-chan no Shoushitsu", "https://web.example/n")]
+        self.site.results = [SearchResult(41, "Suzumiya Haruhi no Yuuutsu", "https://anime.example/h"),
+                             SearchResult(42, "Suzumiya Haruhi no Shoushitsu", "https://anime.example/hs"),
+                             SearchResult(43, "Nagato Yuki-chan no Shoushitsu", "https://anime.example/n")]
         self.site.kinds = {42: {"pelicula"}}
         self.automator.season_info = [
             {"key": "haruhi", "season": "1", "base": "Suzumiya Haruhi no Yūutsu"},
@@ -381,11 +381,11 @@ class TestSearch(KuroTest):
     async def test_sequel_with_its_own_name_and_an_ova_join_the_series(self):
         """Steins;Gate 0 es la T2 de Steins;Gate y «Divide By Zero» una OVA suya (lo dice Anime-Automator)."""
         self.site.with_details = False
-        self.site.results = [SearchResult(51, "Steins;Gate", "https://web.example/sg"),
-                             SearchResult(52, "Steins;Gate Movie: Fuka Ryouiki no Déjà vu", "https://web.example/m"),
-                             SearchResult(53, "Steins;Gate 0", "https://web.example/sg0"),
+        self.site.results = [SearchResult(51, "Steins;Gate", "https://anime.example/sg"),
+                             SearchResult(52, "Steins;Gate Movie: Fuka Ryouiki no Déjà vu", "https://anime.example/m"),
+                             SearchResult(53, "Steins;Gate 0", "https://anime.example/sg0"),
                              SearchResult(54, "Steins;Gate: Kyoukaimenjou no Missing Link – Divide By Zero",
-                                          "https://web.example/dbz")]
+                                          "https://anime.example/dbz")]
         self.site.kinds = {52: {"pelicula"}}
         self.automator.season_info = [
             {"key": "steinsgate", "season": "1", "base": "Steins;Gate"},
@@ -420,7 +420,7 @@ class TestClientOrder(KuroTest):
 
         q = await self.press(Decision, ADMIN, "ok:1", message=admin_msg)
         self.assertEqual(q.answers[0][0], "Marchando…")
-        self.assertEqual(self.automator.downloads, [("https://paste.web.example/?v=11", 1)])
+        self.assertEqual(self.automator.downloads, [("https://paste.pastes.example/?v=11", 1)])
         self.assertEqual(self.k.db.get(1).status, Status.APPROVED)
         self.assertIsNone(admin_msg.reply_markup)
         self.assertTrue(self.bot.to(CLIENT))              # aviso al cliente
@@ -536,7 +536,7 @@ class TestBundle(KuroTest):
 class TestAdminDirect(KuroTest):
     async def test_admin_pick_dispatches_at_once(self):
         q = await self.press(Pick, ADMIN, "pick:11")
-        self.assertEqual(self.automator.downloads, [("https://paste.web.example/?v=11", 1)])
+        self.assertEqual(self.automator.downloads, [("https://paste.pastes.example/?v=11", 1)])
         self.assertIn("en cola", q.message.text)   # incluye el detalle técnico
 
 

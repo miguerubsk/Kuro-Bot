@@ -4,11 +4,11 @@ import unittest
 
 from bot.services.site.parsing import parse_post_html
 
-PASTE = '<a class="DownloadV1" href="https://paste.web.example/?v=8128">Descargar</a>'
+PASTE = '<a class="DownloadV1" href="https://paste.pastes.example/?v=8128">Descargar</a>'
 
 
 def page(post_id: int, categories: str, episodes: str, related: str = "") -> str:
-    return f"""<html><head><title>X Web 1080p - Web de Anime</title></head><body>
+    return f"""<html><head><title>X Web 1080p - Pastes!</title></head><body>
     <article class="post-{post_id} post hentry {categories}"><h1>X</h1>
       <table><tr><td>Episodios</td><td>{episodes}</td></tr><tr><td>{PASTE}</td></tr></table>
     </article>{related}</body></html>"""
@@ -22,7 +22,7 @@ class TestAiring(unittest.TestCase):
         # la web a veces no pone la categoría, pero la ficha sí dice «En emisión»
         post = parse_post_html(page(41584, "category-serie category-web", "En emisión"), 41584, "u")
         self.assertTrue(post.airing)
-        self.assertEqual(post.paste_url, "https://paste.web.example/?v=8128")
+        self.assertEqual(post.paste_url, "https://paste.pastes.example/?v=8128")
 
     def test_finished(self):
         self.assertFalse(parse_post_html(page(2, "category-serie", "24"), 2, "u").airing)

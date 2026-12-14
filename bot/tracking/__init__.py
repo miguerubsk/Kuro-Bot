@@ -45,13 +45,12 @@ from ..core.models import TrackStatus
 from ..core.text import e
 from ..services.airing import AiringClient
 from ..services.changedetection import ChangeDetectionClient, ChangeDetectionError
-from ..services.site import clean_title
+from ..services.site import clean_title, identity as site
 from ..ui.keyboards import yes_no
 from .schedule import Schedule
 
 log = logging.getLogger(__name__)
 
-SITE_SUFFIX = " - Web de Anime"   # el <title> de la página de pastes
 MAINTAIN_EVERY = 12 * 3600
 RESYNC_EVERY = 10 * 60              # reintento de la lista del Drive si no llegó
 K_DRIVE_SYNCED = "drive_watches_synced"
@@ -262,7 +261,7 @@ class Tracker:
         decidir la carpeta: tiene que ser el mismo <title> que usó al descargar.
         """
         lib = await self.k.automator.check_library(t.paste_url, title=t.title)
-        return (lib.get("title") or "").strip() or t.title + SITE_SUFFIX
+        return (lib.get("title") or "").strip() or t.title + site.TITLE_SUFFIX
 
     async def approve(self, t) -> tuple[bool, str]:
         """(ok, texto para el admin). Avisa al cliente."""

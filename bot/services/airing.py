@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from . import anilist
 from .aliases import about
 from .anilist import names as _names
-from .la web.ranking import norm
+from .site.ranking import norm
 
 log = logging.getLogger(__name__)
 

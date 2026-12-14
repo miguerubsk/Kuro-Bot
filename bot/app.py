@@ -30,6 +30,7 @@ ADMIN_COMMANDS = [
     BotCommand("carros", "Carros que te quedan esta semana"),
     BotCommand("resetcupo", "Devolver los carros"),
     BotCommand("alta", "Dejar pasar a alguien por su código"),
+    BotCommand("audios", "Audio japonés y subs por defecto en la biblioteca"),
     BotCommand("ayuda", "Cómo funciona"),
 ]
 

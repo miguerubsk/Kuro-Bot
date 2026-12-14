@@ -58,7 +58,7 @@ class TestSchedule(unittest.TestCase):
 
     def test_payload_only_watches_the_episode_grid(self):
         cd = ChangeDetectionClient("http://cd", "k", tag="kuro", check_minutes=60)
-        body = cd.payload("https://paste.web.example/?v=1", "X - Web de Anime",
+        body = cd.payload("https://paste.pastes.example/?v=1", "X - Pastes! Calidad",
                           Schedule(3, 17 * 60, 24, "anilist"))
         self.assertEqual(body["include_filters"], [FILTER])
         self.assertEqual(body["time_between_check"], {"minutes": 60})
@@ -150,7 +150,7 @@ class TrackingTest(KuroTest):
         p.start()
         self.addCleanup(p.stop)
         self.automator.library = {"status": "missing", "missing": [1, 2], "have": 0, "available": 2,
-                                  "folder": "X", "title": "Post 11 - Web de Anime"}
+                                  "folder": "X", "title": "Post 11 - Pastes! Calidad"}
 
     def offer_msg(self, chat):
         return next(m for m in reversed(self.bot.to(chat)) if any(d.startswith("tky:") for d in self.buttons(m)))
@@ -176,7 +176,7 @@ class TestTrackingFlow(TrackingTest):
         t = self.k.db.track_get(1)
         self.assertEqual((t.status, t.watch_uuid, t.owned), (TrackStatus.ACTIVE, "w1", True))
         url, title, schedule = self.cd.created[0]
-        self.assertEqual(title, "Post 11 - Web de Anime")   # el <title> que usa Anime-Automator
+        self.assertEqual(title, "Post 11 - Pastes! Calidad")   # el <title> que usa Anime-Automator
         self.assertEqual(schedule.weekday, 3)
         self.assertIn("📡", self.bot.to(CLIENT)[-1].text)
 
@@ -243,7 +243,7 @@ class TestTrackingFlow(TrackingTest):
         self.assertFalse(self.cd.deleted)
 
     async def test_manual_watch_is_reused_and_never_deleted(self):
-        self.cd.watches["manual"] = "https://paste.web.example/?v=11"
+        self.cd.watches["manual"] = "https://paste.pastes.example/?v=11"
         await self.press(Pick, ADMIN, "pick:11")
         await self.press(TrackYes, ADMIN, "tky:1", message=self.offer_msg(ADMIN))
         t = self.k.db.track_get(1)
@@ -342,13 +342,13 @@ class TestWatchEvents(TrackingTest):
         await self.press(TrackYes, CLIENT, "tky:2", message=self.offer_msg(CLIENT))
         n_admin, n_client = len(self.bot.to(ADMIN)), len(self.bot.to(CLIENT))
         ev = {"job_id": "watch:123", "event": "episode_done", "name": "Anime A", "episode": 9,
-              "watch_url": "https://paste.web.example/?v=11", "kind": "series"}
+              "watch_url": "https://paste.pastes.example/?v=11", "kind": "series"}
         await self.k.events.route(ev)
         self.assertEqual(len(self.bot.to(CLIENT)), n_client + 1)
         self.assertIn("09", self.bot.to(CLIENT)[-1].text)
         self.assertEqual(len(self.bot.to(ADMIN)), n_admin)     # a él ya le avisa Anime-Automator
         await self.k.events.route({**ev, "event": "job_complete"})
-        await self.k.events.route({**ev, "watch_url": "https://paste.web.example/?v=99"})
+        await self.k.events.route({**ev, "watch_url": "https://paste.pastes.example/?v=99"})
         self.assertEqual(len(self.bot.to(CLIENT)), n_client + 1)
 
 
@@ -531,7 +531,7 @@ class TestLoop(TrackingTest):
 
 
 class TestDrive(TrackingTest):
-    URL = "https://paste.web.example/?v=11"
+    URL = "https://paste.pastes.example/?v=11"
 
     async def activate(self, chat=ADMIN):
         await self.press(Pick, chat, "pick:11")
@@ -543,7 +543,7 @@ class TestDrive(TrackingTest):
         await self.activate()
         (w,) = self.automator.synced[-1]
         self.assertEqual((w["watch_url"], w["title"], w["timezone"]),
-                         (self.URL, "Post 11 - Web de Anime", "Europe/Madrid"))
+                         (self.URL, "Post 11 - Pastes! Calidad", "Europe/Madrid"))
         self.assertEqual((w["schedule"]["weekday"], w["schedule"]["start_min"], w["schedule"]["hours"]),
                          (3, 17 * 60, 24))
         self.assertEqual(self.k.db.track_get(1).watch_title, w["title"])
@@ -555,8 +555,8 @@ class TestDrive(TrackingTest):
         self.k.db.track_update(1, watch_title="")            # de antes de guardar el título
         self.automator.library = {**self.automator.library, "title": ""}   # y la biblioteca no lo sabe
         await self.k.tracker.sync_automator()
-        self.assertEqual(self.automator.synced[-1][0]["title"], "Anime A - Web de Anime")
-        self.assertEqual(self.k.db.track_get(1).watch_title, "Anime A - Web de Anime")
+        self.assertEqual(self.automator.synced[-1][0]["title"], "Anime A - Pastes! Calidad")
+        self.assertEqual(self.k.db.track_get(1).watch_title, "Anime A - Pastes! Calidad")
 
     async def test_drive_only_needs_no_changedetection(self):
         self.k.tracker.sources = frozenset({"drive"})
@@ -634,8 +634,8 @@ class TestBypass(unittest.IsolatedAsyncioTestCase):
                 return httpx.Response(403, text="Forbidden", request=httpx.Request("GET", url))
 
         f = DirectFetcher(lambda: Direct(), Proxy("socks5://tor:9050"))
-        self.assertEqual(await f.fetch("https://paste.web.example/?v=1"), "ok")
-        self.assertEqual(await f.fetch("https://paste.web.example/?v=2"), "ok")
+        self.assertEqual(await f.fetch("https://paste.pastes.example/?v=1"), "ok")
+        self.assertEqual(await f.fetch("https://paste.pastes.example/?v=2"), "ok")
         self.assertEqual([c[0] for c in calls], ["direct", "proxy", "proxy"])
 
 

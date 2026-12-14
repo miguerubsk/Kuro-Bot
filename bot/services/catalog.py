@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 import httpx
 
 from . import anilist
-from .la web import Details
+from .site import Details
 
 log = logging.getLogger(__name__)
 

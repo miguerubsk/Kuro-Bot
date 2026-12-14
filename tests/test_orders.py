@@ -168,7 +168,7 @@ class TestPlacingProblems(KuroTest):
 
     async def test_bundle_skips_seasons_it_cannot_read(self):
         self.site.with_details = False
-        self.site.results.append(SearchResult(13, "Anime A 3rd Season", "https://web.example/a3"))
+        self.site.results.append(SearchResult(13, "Anime A 3rd Season", "https://anime.example/a3"))
         self.automator.season_info = [{"key": "a", "season": str(n), "base": "Anime A"} for n in (1, 2, 3)]
         get_post = self.site.get_post
 

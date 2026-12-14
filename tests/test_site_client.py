@@ -13,8 +13,8 @@ from bot.services.site.parsing import is_allowed_url, is_cover_url
 from bot.services.netblock import NetBypass
 from tests.test_services import fake_http
 
-BASE = "https://web.example"
-PASTE = "https://paste.web.example/?v=8128"
+BASE = "https://anime.example"
+PASTE = "https://paste.pastes.example/?v=8128"
 CERT_ERROR = "[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed"
 REAL_CLIENT = httpx.AsyncClient   # el de verdad (fake_http parchea httpx.AsyncClient)
 
@@ -203,10 +203,10 @@ class PostKindsTest(unittest.IsolatedAsyncioTestCase):
 FICHA = """
 <table>
   <tr><td><img src="https://switchmodo.com/icon.png"></td></tr>
-  <tr><td><img src="https://web.example/wp/Season.png"></td></tr>
+  <tr><td><img src="https://anime.example/wp/Season.png"></td></tr>
   <tr><td><img src="https://otra-web.com/cover.jpg"></td></tr>
   <tr><td><img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx1.jpg"></td></tr>
-  <tr><td><img src="https://web.example/otra.jpg"></td></tr>
+  <tr><td><img src="https://anime.example/otra.jpg"></td></tr>
   <tr><td>solo una celda</td></tr>
   <tr><td>icono</td><td>Episodios</td><td>12 / 12</td></tr>
   <tr><td>Temporada</td><td>Otoño 2009</td></tr>
@@ -215,7 +215,7 @@ FICHA = """
   <tr><td>Especificaciones del vídeo</td><td>BluRay 1080p</td></tr>
   <tr><td>Otro dato</td><td>no cuenta</td></tr>
   <tr><td><a class="DownloadV1" href="%s">Descargar</a></td></tr>
-  <tr><td>Un pueblo aislado.<br>Visita la web para más.<br>Mueren sus vecinos. (Escrito por Alguien)</td></tr>
+  <tr><td>Un pueblo aislado.<br>Visita Pastes para más.<br>Mueren sus vecinos. (Escrito por Alguien)</td></tr>
 </table>
 """ % PASTE
 
@@ -342,7 +342,7 @@ class GetPostTest(unittest.IsolatedAsyncioTestCase):
 
 
 # --------------------------------------------------------------- portadas
-COVER = "https://web.example/wp-content/cover.jpg"
+COVER = "https://anime.example/wp-content/cover.jpg"
 
 
 class CoverBytesTest(unittest.IsolatedAsyncioTestCase):
@@ -367,7 +367,7 @@ class CoverBytesTest(unittest.IsolatedAsyncioTestCase):
     async def test_only_https_covers_of_known_hosts(self):
         def handler(request):
             raise AssertionError("no debería descargar nada")
-        for url in ("", "http://web.example/c.jpg", "https://otra-web.com/c.jpg"):
+        for url in ("", "http://anime.example/c.jpg", "https://otra-web.com/c.jpg"):
             self.assertIsNone(await self.cover(handler, url), url)
 
     async def test_not_an_image_empty_or_error(self):
@@ -405,10 +405,10 @@ class ClientWithoutFetcherTest(unittest.IsolatedAsyncioTestCase):
 # --------------------------------------------------------------- parsing
 class UrlsTest(unittest.TestCase):
     def test_allowed_urls(self):
-        self.assertTrue(is_allowed_url("https://web.example/x"))
-        self.assertTrue(is_allowed_url("http://www.web.example/x"))
-        self.assertFalse(is_allowed_url("https://notweb.example/x"))
-        self.assertFalse(is_allowed_url("ftp://web.example/x"))
+        self.assertTrue(is_allowed_url("https://anime.example/x"))
+        self.assertTrue(is_allowed_url("http://www.pastes.example/x"))
+        self.assertFalse(is_allowed_url("https://notanime.example/x"))
+        self.assertFalse(is_allowed_url("ftp://anime.example/x"))
         self.assertFalse(is_allowed_url("http://[roto"))
 
     def test_cover_urls(self):
@@ -417,7 +417,7 @@ class UrlsTest(unittest.TestCase):
 
 
 # -------------------------------------------------------------- fetchers
-def response(status=200, text="ok", url="https://web.example/x", **kwargs):
+def response(status=200, text="ok", url="https://anime.example/x", **kwargs):
     return httpx.Response(status, text=text, request=httpx.Request("GET", url), **kwargs)
 
 
@@ -457,14 +457,14 @@ def no_sleep():
 class DirectFetcherTest(unittest.IsolatedAsyncioTestCase):
     async def test_text_or_json(self):
         f, _ = direct(lambda r: httpx.Response(200, text='{"a": 1}'))
-        self.assertEqual(await f.fetch("https://web.example/x", want_json=True), {"a": 1})
-        self.assertEqual(await f.fetch("https://web.example/x"), '{"a": 1}')
+        self.assertEqual(await f.fetch("https://anime.example/x", want_json=True), {"a": 1})
+        self.assertEqual(await f.fetch("https://anime.example/x"), '{"a": 1}')
 
     async def test_retries_once_after_an_error(self):
         answers = [httpx.Response(500), httpx.Response(200, text="ok")]
         f, seen = direct(lambda r: answers.pop(0))
         with no_sleep() as sleep, self.assertLogs("bot.services.site", "WARNING"):
-            self.assertEqual(await f.fetch("https://web.example/x"), "ok")
+            self.assertEqual(await f.fetch("https://anime.example/x"), "ok")
         self.assertEqual(len(seen), 2)
         sleep.assert_awaited_once_with(2)
 
@@ -472,14 +472,14 @@ class DirectFetcherTest(unittest.IsolatedAsyncioTestCase):
         f, seen = direct(lambda r: httpx.Response(200, text="no es json"))
         with no_sleep(), self.assertLogs("bot.services.site", "WARNING"):
             with self.assertRaises(FetchFailed):
-                await f.fetch("https://web.example/x", want_json=True)
+                await f.fetch("https://anime.example/x", want_json=True)
         self.assertEqual(len(seen), 2)
 
     async def test_blocked_without_proxy_goes_to_the_browser(self):
         for page in (httpx.Response(429), httpx.Response(200, text="<title>Just a moment...</title>")):
             f, seen = direct(lambda r: page)
             with self.assertLogs("bot.services.site", "WARNING"), self.assertRaises(FetchFailed):
-                await f.fetch("https://web.example/x")
+                await f.fetch("https://anime.example/x")
             self.assertEqual(len(seen), 1)   # un bloqueo no se reintenta
 
     async def test_blocked_also_through_the_proxy(self):
@@ -490,16 +490,16 @@ class DirectFetcherTest(unittest.IsolatedAsyncioTestCase):
             proxy = FakeProxy(answer)
             f, _ = direct(lambda r: httpx.Response(403), proxy)
             with self.assertLogs("bot.services.site", "WARNING"), self.assertRaises(FetchFailed):
-                await f.fetch("https://web.example/x", want_json=True)
-            self.assertFalse(proxy.proxied("web.example"))
+                await f.fetch("https://anime.example/x", want_json=True)
+            self.assertFalse(proxy.proxied("anime.example"))
 
     async def test_a_proxied_host_goes_straight_through_the_proxy(self):
         proxy = FakeProxy(lambda url: response(403))
         with self.assertLogs("bot.services.netblock", "WARNING"):
-            proxy.use_proxy("web.example")
+            proxy.use_proxy("anime.example")
         f, seen = direct(lambda r: httpx.Response(200), proxy)
         with self.assertLogs("bot.services.site", "WARNING"), self.assertRaises(FetchFailed):
-            await f.fetch("https://web.example/x")
+            await f.fetch("https://anime.example/x")
         self.assertEqual((len(seen), len(proxy.urls)), (0, 1))   # ni directo ni segundo intento
 
     async def test_fake_certificate_uses_another_ip_and_pins_it(self):
@@ -513,11 +513,11 @@ class DirectFetcherTest(unittest.IsolatedAsyncioTestCase):
         with fake_http(handler):
             f, seen = direct(handler)
             with self.assertLogs("bot.services.netblock", "WARNING"):
-                self.assertEqual(await f.fetch("https://web.example/x"), "desde otra IP")
-            self.assertEqual(await f.fetch("https://web.example/y"), "desde otra IP")
+                self.assertEqual(await f.fetch("https://anime.example/x"), "desde otra IP")
+            self.assertEqual(await f.fetch("https://anime.example/y"), "desde otra IP")
         self.assertEqual([(r.url.host, r.url.path) for r in seen],
-                         [("web.example", "/x"), ("10.0.0.2", "/"), ("10.0.0.2", "/x"), ("10.0.0.2", "/y")])
-        self.assertEqual(seen[-1].headers["host"], "web.example")
+                         [("anime.example", "/x"), ("10.0.0.2", "/"), ("10.0.0.2", "/x"), ("10.0.0.2", "/y")])
+        self.assertEqual(seen[-1].headers["host"], "anime.example")
 
     async def test_fake_certificate_and_no_other_ip(self):
         def handler(request):
@@ -528,12 +528,12 @@ class DirectFetcherTest(unittest.IsolatedAsyncioTestCase):
         with fake_http(handler):
             f, seen = direct(handler)
             with no_sleep(), self.assertLogs("bot.services", "WARNING"), self.assertRaises(FetchFailed):
-                await f.fetch("https://web.example/x")
+                await f.fetch("https://anime.example/x")
             proxy = FakeProxy(lambda url: response(text="por el proxy"))
             f, _ = direct(handler, proxy)
             with self.assertLogs("bot.services", "WARNING"):
-                self.assertEqual(await f.fetch("https://web.example/x"), "por el proxy")
-        self.assertTrue(proxy.proxied("web.example"))
+                self.assertEqual(await f.fetch("https://anime.example/x"), "por el proxy")
+        self.assertTrue(proxy.proxied("anime.example"))
 
     async def test_other_network_errors_are_not_a_block(self):
         def handler(request):
@@ -541,7 +541,7 @@ class DirectFetcherTest(unittest.IsolatedAsyncioTestCase):
 
         f, seen = direct(handler, FakeProxy(lambda url: self.fail("no debería ir por el proxy")))
         with no_sleep(), self.assertLogs("bot.services.site", "WARNING"), self.assertRaises(FetchFailed):
-            await f.fetch("https://web.example/x")
+            await f.fetch("https://anime.example/x")
         self.assertEqual(len(seen), 2)
 
 
@@ -564,8 +564,8 @@ class BrowserFetcherTest(unittest.IsolatedAsyncioTestCase):
     async def fetch(self, rendered, want_json=False):
         f = BrowserFetcher("ws://browser")
         with mock.patch.object(f, "_render", return_value=rendered) as render:
-            data = await f.fetch("https://web.example/x", want_json)
-        render.assert_called_once_with("https://web.example/x")
+            data = await f.fetch("https://anime.example/x", want_json)
+        render.assert_called_once_with("https://anime.example/x")
         return data
 
     async def test_html_or_json_from_the_visible_text(self):
@@ -595,22 +595,22 @@ class FallbackFetcherTest(unittest.IsolatedAsyncioTestCase):
             raise FetchFailed("bloqueado")
         first, second = FakeSite(failing), FakeSite(lambda url, want_json: {"json": want_json})
         f = FallbackFetcher(first, second)
-        self.assertEqual(await f.fetch("https://web.example/x", want_json=True), {"json": True})
-        self.assertEqual((first.urls, second.urls), (["https://web.example/x"], ["https://web.example/x"]))
+        self.assertEqual(await f.fetch("https://anime.example/x", want_json=True), {"json": True})
+        self.assertEqual((first.urls, second.urls), (["https://anime.example/x"], ["https://anime.example/x"]))
 
     async def test_all_fail(self):
         def failing(url, want_json):
             raise FetchFailed("el último error")
         with self.assertRaisesRegex(RuntimeError, "el último error"):
-            await FallbackFetcher(FakeSite(failing), FakeSite(failing)).fetch("https://web.example/x")
-        with self.assertRaisesRegex(RuntimeError, "no se pudo descargar https://web.example/x"):
-            await FallbackFetcher().fetch("https://web.example/x")
+            await FallbackFetcher(FakeSite(failing), FakeSite(failing)).fetch("https://anime.example/x")
+        with self.assertRaisesRegex(RuntimeError, "no se pudo descargar https://anime.example/x"):
+            await FallbackFetcher().fetch("https://anime.example/x")
 
     async def test_other_errors_are_not_hidden(self):
         def broken(url, want_json):
             raise KeyError("fallo de programación")
         with self.assertRaises(KeyError):
-            await FallbackFetcher(FakeSite(broken), FakeSite(lambda u, j: "ok")).fetch("https://web.example/x")
+            await FallbackFetcher(FakeSite(broken), FakeSite(lambda u, j: "ok")).fetch("https://anime.example/x")
 
 
 if __name__ == "__main__":

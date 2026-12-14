@@ -42,7 +42,7 @@ class CertFailureTest(unittest.TestCase):
         self.assertFalse(is_cert_failure(outer))
 
     def test_host_of(self):
-        self.assertEqual(host_of("https://Paste.la web.net:8443/?v=1"), "paste.web.example")
+        self.assertEqual(host_of("https://Paste.Pastes.example:8443/?v=1"), "paste.pastes.example")
         self.assertEqual(host_of("no es una url"), "")
 
 

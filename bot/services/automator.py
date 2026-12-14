@@ -136,6 +136,30 @@ class AutomatorClient:
             log.warning("No pude pedir que se mire %s en el Drive: %s", watch_url, ex)
             return {"status": "unreachable", "error": str(ex)}
 
+    # ------------------------------------- pistas por defecto de la biblioteca
+    async def library_defaults(self) -> dict:
+        """
+        Estado de la revisión de audio/subtítulos por defecto: "status"
+        (running/idle), "task" {kind, done, total}, "scanned_at", "checked_files",
+        "bad_files" y "groups" [{id, name, files, audio, subs}].
+        """
+        try:
+            async with httpx.AsyncClient(timeout=30) as c:
+                r = await c.get(f"{self.base}/library/defaults", headers={"X-Callback-Secret": self.secret})
+            data = r.json()
+        except (httpx.HTTPError, ValueError) as ex:
+            log.warning("Anime-Automator no responde a /library/defaults: %s", ex)
+            return {"status": "unreachable", "error": str(ex)}
+        return data if isinstance(data, dict) and "status" in data else {"status": "http_error"}
+
+    async def library_defaults_scan(self, force: bool = False) -> dict:
+        """Revisar la biblioteca en segundo plano: el estado y "result" ("started" o "busy")."""
+        return await self._post("/library/defaults/scan", {"force": force}, timeout=30, signed=True)
+
+    async def library_defaults_fix(self, ids: list[str]) -> dict:
+        """Poner audio japonés / subs en español por defecto en esos animes (ids de "groups")."""
+        return await self._post("/library/defaults/fix", {"ids": list(ids)}, timeout=30, signed=True)
+
     async def seasons(self, titles: list[str], budget: float = 12) -> list[dict]:
         """
         Temporada de cada título según Anime-Automator (título + AniList):

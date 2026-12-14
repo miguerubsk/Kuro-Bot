@@ -6,7 +6,8 @@ from unittest import mock
 
 from bot import config
 
-REQUIRED = {"TELEGRAM_BOT_TOKEN": "123:abc", "ADMIN_CHAT_ID": "1000"}
+REQUIRED = {"TELEGRAM_BOT_TOKEN": "123:abc", "ADMIN_CHAT_ID": "1000",
+            "SITE_BASE": "https://anime.example", "SITE_PASTE_BASE": "https://paste.pastes.example"}
 
 
 def load(**env):

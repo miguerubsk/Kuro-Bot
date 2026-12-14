@@ -8,6 +8,7 @@ from collections import Counter
 
 from bot.persona import Persona
 from bot.persona import lines as L
+from bot.services.site import identity
 
 ALWAYS = {"voc", "Voc", "site", "example"}
 # valores que el código pasa a cada clave (además de voc/Voc/site)
@@ -88,7 +89,7 @@ class TestLines(unittest.TestCase):
             with self.subTest(key=key, line=v[:50]):
                 for tag in ("b", "i", "code"):
                     self.assertEqual(v.count(f"<{tag}>"), v.count(f"</{tag}>"))
-                self.assertNotRegex(v.lower(), r"nombre[- ]?web")
+                self.assertNotRegex(v, identity.NAME_RE)
                 if key in PLAIN_KEYS:
                     self.assertNotIn("<", v)
 
@@ -183,7 +184,7 @@ class TestStories(unittest.TestCase):
                 self.assertLessEqual(fields(v), ALWAYS | ({"title"} if kind == "battle" else set()))
                 self.assertNotIn("<i>", v)
                 self.assertEqual(v.count("<b>"), v.count("</b>"))
-                self.assertNotRegex(v.lower(), r"nombre[- ]?web")
+                self.assertNotRegex(v, identity.NAME_RE)
         self.assertEqual(len(L.LORE), len(L.TRUST_STEPS))
         self.assertEqual(len(L.LORE), len(L.LORE_CHANCE))
         self.assertFalse(L.STORY_KEYS - set(L.LINES))

@@ -5,6 +5,7 @@ import sys
 from dataclasses import dataclass
 
 from .core import blocklist
+from .services.site import identity as site
 
 
 def _int_set(raw: str) -> frozenset[int]:
@@ -54,7 +55,8 @@ class Settings:
 def load() -> Settings:
     token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
     admin = os.environ.get("ADMIN_CHAT_ID", "").strip()
-    missing = [n for n, v in (("TELEGRAM_BOT_TOKEN", token), ("ADMIN_CHAT_ID", admin)) if not v]
+    missing = [n for n, v in (("TELEGRAM_BOT_TOKEN", token), ("ADMIN_CHAT_ID", admin),
+                              ("SITE_BASE", site.BASE), ("SITE_PASTE_BASE", site.PASTE_BASE)) if not v]
     if missing:
         sys.exit(f"Faltan variables obligatorias en el .env: {', '.join(missing)}")
     try:
@@ -66,7 +68,7 @@ def load() -> Settings:
             weekly_limit=int(os.environ.get("WEEKLY_LIMIT", "3") or 3),
             automator_url=os.environ.get("ANIME_AUTOMATOR_URL", "http://anime-automator:5000").rstrip("/"),
             sockpuppet_url=os.environ.get("SOCKPUPPET_URL", "ws://browser-sockpuppet-chrome:3000"),
-            site_base=os.environ.get("SITE_BASE", "https://web.example").rstrip("/"),
+            site_base=site.BASE,
             force_browser=os.environ.get("FORCE_BROWSER", "0").strip().lower() in ("1", "true", "yes"),
             data_dir=os.environ.get("DATA_DIR", "/data"),
             callback_secret=os.environ.get("CALLBACK_SECRET", "").strip(),
