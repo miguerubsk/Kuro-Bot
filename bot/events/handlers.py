@@ -13,6 +13,7 @@ from dataclasses import dataclass
 
 from ..core.models import Status
 from ..core.text import compress_ranges, e
+from .admin import ADMIN_JOB, AdminNotices
 
 log = logging.getLogger(__name__)
 
@@ -189,8 +190,8 @@ class WatchEvents:
     """
     Capítulos que llegan por un seguimiento semanal (webhook de change-detection
     en Anime-Automator, job_id «watch:…»). Kuro avisa a los clientes que siguen
-    esa URL. Al miauestro no: esos avisos ya le llegan por el Telegram de
-    Anime-Automator, como siempre.
+    esa URL. Al miauestro se lo cuenta aparte, con el aviso de Anime-Automator
+    (job_id «admin», events/admin.py).
     """
 
     async def handle(self, k, raw: dict):
@@ -219,6 +220,7 @@ class EventRouter:
         self.k = kuro
         self.handlers = {kind: cls(kuro) for kind, cls in _HANDLERS.items()}
         self.watch = WatchEvents()
+        self.admin = AdminNotices()
 
     def _parse(self, raw: dict) -> Event | None:
         try:
@@ -231,6 +233,8 @@ class EventRouter:
                      movie=raw.get("kind") == "movie" or req.movie, error=str(raw.get("error", ""))[:500])
 
     async def route(self, raw: dict):
+        if str(raw.get("job_id") or "") == ADMIN_JOB:
+            return await self.admin.handle(self.k, raw)
         if str(raw.get("job_id") or "").startswith("watch:"):
             return await self.watch.handle(self.k, raw)
         ev = self._parse(raw)

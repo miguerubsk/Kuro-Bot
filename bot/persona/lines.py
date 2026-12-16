@@ -1144,6 +1144,95 @@ LINES: dict[str, list[str]] = {
         "😻 ¡El cazador ha vuelto! *se lo grita a las palomas, al Tuerto y a toda la calle, como un «¡ahí va "
         "otra!»* Tras {days}, {voc}…",
     ],
+
+    # ---- avisos de Anime-Automator para el miauestro (job_id «admin», events/admin.py) ----
+    "auto_episode_done": [
+        "📦 {Voc}, el {ep:02d} de <b>{name}</b> ya está en su estantería:\n<code>{path}</code>",
+        "🐾 Cazado y guardado, {voc}: <b>{name}</b> {ep:02d}.\n<code>{path}</code>",
+        "✅ Pieza nueva en el almacén, {voc}: el {ep:02d} de <b>{name}</b>.\n<code>{path}</code>",
+        "🐟 Otro para la despensa, {voc}: <b>{name}</b> {ep:02d}, en su sitio.\n<code>{path}</code>",
+    ],
+    "auto_episode_done_movie": [
+        "🎬 {Voc}, la película <b>{name}</b> ya está en el almacén:\n<code>{path}</code>",
+        "🎬 Presa grande cobrada, {voc}: <b>{name}</b>, guardada.\n<code>{path}</code>",
+    ],
+    "auto_episode_retry": [
+        "⏳ {Voc}, el {ep:02d} de <b>{name}</b> se me resiste (intento {attempt}): {error}. "
+        "Vuelvo a por él en {delay}.",
+        "⏳ El {ep:02d} de <b>{name}</b> se ha escondido, {voc} (intento {attempt}): {error}. "
+        "Le espero y pruebo otra vez en {delay}.",
+    ],
+    "auto_episode_failed": [
+        "❌ {Voc}, el {ep:02d} de <b>{name}</b> se me ha escapado del todo:\n<code>{error}</code>",
+        "❌ Esta vez la presa ganó, {voc}: el {ep:02d} de <b>{name}</b> no ha podido ser.\n<code>{error}</code>",
+    ],
+    "auto_episode_failed_movie": [
+        "❌ {Voc}, la película <b>{name}</b> se me ha escapado:\n<code>{error}</code>",
+    ],
+    "auto_episode_fallback": [
+        "🔄 {Voc}, para el {ep:02d} de <b>{name}</b> la puerta principal estaba cerrada: voy por los "
+        "tejados (torrent). Tardará algo más.",
+        "🔄 El {ep:02d} de <b>{name}</b> no salía por el camino de siempre, {voc}. Tiro por las "
+        "alcantarillas (torrent); llegará, pero con calma.",
+    ],
+    "auto_alt_source": [
+        "<i>(Traído por los tejados: vino por torrent.)</i>",
+        "<i>(Este llegó por la ruta alternativa, nya.)</i>",
+    ],
+    "auto_folder_created": [
+        "📁 {Voc}, he abierto una estantería nueva en el almacén: <b>{name}</b> (por el título "
+        "«{title}»). Échale un ojo al nombre; si no es el bueno, cámbiala y apúntamelo en la "
+        "configuración para que no la vuelva a liar.",
+        "📁 Estantería nueva, {voc}: <b>{name}</b>, sacada del título «{title}». Si el nombre no "
+        "te convence, renómbrala y deja la nota en la configuración, nya.",
+    ],
+    "auto_folder_reorganized": [
+        "🗂️ {Voc}, he ordenado la estantería de <b>{name}</b>: {moved} capítulo(s) sueltos al cajón "
+        "«{season}», que ya hay más temporadas.",
+        "🗂️ Limpieza en <b>{name}</b>, {voc}: {moved} capítulo(s) que andaban sueltos, ahora en "
+        "«{season}». Cada temporada en su cajón.",
+    ],
+    "auto_copies_replaced": [
+        "🧹 {Voc}, he cambiado copias viejas por otras mejores en <b>{name}</b>:\n{text_html}",
+        "🧹 Mudanza en la estantería de <b>{name}</b>, {voc}: fuera lo viejo, dentro lo bueno.\n{text_html}",
+    ],
+    "auto_emision_link": [
+        "🔗 {Voc}, <b>{name}</b> ya tiene su cartel en el tablón de lo que se está emitiendo.",
+        "🔗 Colgado en el tablón de la emisión, {voc}: <b>{name}</b>.",
+    ],
+    "auto_emision_link_failed": [
+        "⚠️ {Voc}, no he podido colgar <b>{name}</b> en el tablón de la emisión ({error}). "
+        "Si puedes, hazlo tú en la NAS:\n<code>{command}</code>",
+    ],
+    "auto_restart_recovered": [
+        "♻️ {Voc}, el almacén ha vuelto a abrir: retomo {queued} capítulo(s) pendientes y {retries} "
+        "reintento(s) que tenía apuntados.",
+        "♻️ De vuelta al tajo, {voc}. Nada se ha perdido: {queued} capítulo(s) a la cola y {retries} "
+        "reintento(s) en la libreta.",
+    ],
+    "auto_nas_down": [
+        "🚨 {Voc}, ¡la NAS no está! ({error}). No toco nada hasta que vuelva; lo pendiente lo reintento "
+        "cada 5 minutos.",
+        "🚨 El almacén está cerrado a cal y canto, {voc} ({error}). Espero en la puerta y pruebo cada 5 "
+        "minutos.",
+    ],
+    "auto_library_check_done": [
+        "🎧 {Voc}, he repasado el almacén: <b>{bad}</b> archivo(s) de <b>{animes}</b> anime(s) no tienen "
+        "el audio japonés primero y por defecto o los subtítulos en español. Elige cuáles arreglo con "
+        "/audios.",
+    ],
+    "auto_library_check_clean": [
+        "🎧 {Voc}, repasado el almacén entero: los {checked} archivos tienen el audio japonés primero y "
+        "los subtítulos en español. Todo en orden, nya.",
+    ],
+    "auto_library_fix_done": [
+        "🎧 Hecho, {voc}: arreglados {fixed} de {total} archivo(s) ({failed} fallido(s)).",
+        "🎧 Pistas en su sitio, {voc}: {fixed} de {total} archivo(s) arreglados, {failed} se me resistieron.",
+    ],
+    "auto_notice": [
+        "📨 {Voc}, recado del almacén:\n{text_html}",
+        "📨 Nota del almacén, {voc}:\n{text_html}",
+    ],
 }
 
 # De madrugada (0-7 h) estas variantes se suman a las normales.

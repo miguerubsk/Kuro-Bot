@@ -53,6 +53,17 @@ KEY_ARGS = {
     "torrent_have": {"have"}, "torrent_none": {"title"},
     "torrent_seasons_searching": {"title"}, "torrent_seasons_offer": {"title", "count"},
     "torrent_seasons_none": {"title"},
+    # avisos de Anime-Automator para el miauestro (events/admin.py): sus campos
+    "auto_episode_done": {"name", "ep", "path"}, "auto_episode_done_movie": {"name", "path"},
+    "auto_episode_retry": {"name", "ep", "attempt", "error", "delay"},
+    "auto_episode_failed": {"name", "ep", "error"}, "auto_episode_failed_movie": {"name", "error"},
+    "auto_episode_fallback": {"name", "ep"}, "auto_alt_source": set(),
+    "auto_folder_created": {"name", "title"}, "auto_folder_reorganized": {"name", "moved", "season"},
+    "auto_copies_replaced": {"name", "text_html"}, "auto_emision_link": {"name"},
+    "auto_emision_link_failed": {"name", "error", "command"}, "auto_restart_recovered": {"queued", "retries"},
+    "auto_nas_down": {"error"}, "auto_library_check_done": {"bad", "animes"},
+    "auto_library_check_clean": {"checked"}, "auto_library_fix_done": {"fixed", "total", "failed"},
+    "auto_notice": {"text_html"},
 }
 PLAIN_KEYS = {"not_authorized", "already_decided", "track_gone"}   # van en alertas: sin HTML
 
