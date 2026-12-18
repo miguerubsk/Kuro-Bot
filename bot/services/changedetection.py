@@ -13,6 +13,8 @@ import logging
 
 import httpx
 
+from .site import identity
+
 log = logging.getLogger(__name__)
 
 # Cada pestaña de descarga (div.tab_content) tiene arriba créditos, enlaces VIP
@@ -83,6 +85,16 @@ class ChangeDetectionClient:
                 if isinstance(w, dict) and (w.get("url") or "").strip() == url:
                     return w.get("uuid") or uuid
         return None
+
+    async def site_watches(self) -> list[tuple[str, str]]:
+        """(url, título) de todos los watches de fichas de la web: los de Kuro y los hechos a mano."""
+        data = await self._call("GET", "/watch")
+        out = []
+        for w in (data.values() if isinstance(data, dict) else []):
+            url = (w.get("url") or "").strip() if isinstance(w, dict) else ""
+            if identity.PASTE_RE.match(url):
+                out.append((url, (w.get("title") or "").strip()))
+        return out
 
     async def create(self, url: str, title: str, schedule) -> str:
         data = await self._call("POST", "/watch", self.payload(url, title, schedule))

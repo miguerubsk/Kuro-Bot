@@ -14,7 +14,8 @@ from .site.ranking import norm
 
 log = logging.getLogger(__name__)
 
-_FIELDS = "id status episodes title { romaji english } synonyms nextAiringEpisode { airingAt episode }"
+_FIELDS = ("id status episodes title { romaji english } synonyms nextAiringEpisode { airingAt episode } "
+           "endDate { year month day }")
 SEARCH = f"""
 query ($s: String) {{
   Page(perPage: 8) {{ media(search: $s, type: ANIME, sort: SEARCH_MATCH) {{ {_FIELDS} }} }}
@@ -30,6 +31,7 @@ class Airing:
     next_at: float | None        # timestamp del próximo capítulo
     next_ep: int | None
     episodes: int | None
+    ended_at: float | None = None  # fin de la emisión (endDate), si AniList lo sabe
 
     @property
     def releasing(self) -> bool:
@@ -38,7 +40,19 @@ class Airing:
     @classmethod
     def from_media(cls, m: dict) -> "Airing":
         nxt = m.get("nextAiringEpisode") or {}
-        return cls(int(m["id"]), m.get("status") or "", nxt.get("airingAt"), nxt.get("episode"), m.get("episodes"))
+        return cls(int(m["id"]), m.get("status") or "", nxt.get("airingAt"), nxt.get("episode"), m.get("episodes"),
+                   _date_ts(m.get("endDate")))
+
+
+def _date_ts(d: dict | None) -> float | None:
+    """{year, month, day} de AniList -> timestamp (sin día o mes, el último posible); None si no hay año."""
+    import calendar
+    from datetime import datetime
+    if not d or not d.get("year"):
+        return None
+    year, month = int(d["year"]), int(d.get("month") or 12)
+    day = int(d.get("day") or calendar.monthrange(year, month)[1])
+    return datetime(year, month, day, 23, 59).timestamp()
 
 
 def title_key(text: str) -> str:

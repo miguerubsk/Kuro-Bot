@@ -75,6 +75,12 @@ class FakeCD:
         self.watches: dict[str, str] = {}   # uuid -> url
         self.created, self.deleted, self.rescheduled = [], [], []
         self.fail = False
+        self.manual: list[tuple[str, str]] = []   # (url, título) de watches hechos a mano
+
+    async def site_watches(self):
+        from bot.services.site import identity
+        every = [(u, "") for u in self.watches.values()] + list(self.manual)
+        return [(u, t) for u, t in every if identity.PASTE_RE.match(u)]   # como el cliente de verdad
 
     async def find(self, url):
         return next((u for u, w in self.watches.items() if w == url), None)
@@ -668,3 +674,94 @@ class TestAniListExact(unittest.IsolatedAsyncioTestCase):
     async def test_long_vowels_and_signs(self):
         c = self.client([self.media(7, "Tsuihou Sareta Tensei Juukishi wa Game Chishiki de Musou Suru", "RELEASING")])
         self.assertEqual((await c.exact("Tsuihō Sareta Tensei Jūkishi wa Game Chishiki de Musō Suru")).anilist_id, 7)
+
+
+class TestDriveCoversManualWatches(TestDrive):
+    """Lo que se vigila a mano en change-detection también va al Drive (sin ventana)."""
+
+    async def test_manual_watches_join_the_drive_list(self):
+        self.cd.manual = [(self.URL, "Post 11 - Pastes! Calidad"),                    # ya es seguimiento
+                          ("https://paste.pastes.example/?v=22", "Ranma - Pastes! Calidad"),
+                          ("https://paste.pastes.example/?v=33", ""),                  # sin título
+                          ("https://otra.example/?v=1", "No es de la web")]
+        self.automator.library = {**self.automator.library, "title": "Strange Fake - Pastes! Calidad"}
+        await self.activate()
+        by_url = {w["watch_url"]: w for w in self.automator.synced[-1]}
+        self.assertEqual(set(by_url), {self.URL, "https://paste.pastes.example/?v=22",
+                                       "https://paste.pastes.example/?v=33"})
+        self.assertTrue(by_url[self.URL]["schedule"])                     # el seguimiento conserva su ventana
+        manual = by_url["https://paste.pastes.example/?v=22"]["schedule"]   # ventana según AniList
+        self.assertEqual((manual["weekday"], manual["start_min"]), (by_url[self.URL]["schedule"]["weekday"],
+                                                                     by_url[self.URL]["schedule"]["start_min"]))
+        self.assertEqual(by_url["https://paste.pastes.example/?v=33"]["title"], "Strange Fake - Pastes! Calidad")
+        self.assertEqual(self.k.db.kv_get("page_title:https://paste.pastes.example/?v=33"),
+                         "Strange Fake - Pastes! Calidad")
+
+    async def test_finished_animes_leave_after_the_grace_period(self):
+        import time
+        from bot.tracking import CD_AIRING_TTL, FINISHED_GRACE
+        manual = "https://paste.pastes.example/?v=22"
+        self.cd.manual = [(manual, "Terminado - Pastes! Calidad")]
+        self.airing.status, self.airing.next_at = "FINISHED", None
+        await self.activate()
+        by_url = {w["watch_url"]: w for w in self.automator.synced[-1]}
+        self.assertEqual(by_url[manual]["schedule"], {})     # recién terminado: aún puede faltar el último
+        info = self.k.db.kv_get(f"cd_airing:{manual}")
+        info.update(finished_since=time.time() - FINISHED_GRACE - 60, checked=time.time() - CD_AIRING_TTL - 60)
+        self.k.db.kv_set(f"cd_airing:{manual}", info)
+        await self.k.tracker.sync_automator()
+        self.assertNotIn(manual, {w["watch_url"] for w in self.automator.synced[-1]})
+
+    async def test_long_finished_anime_is_left_out_at_once(self):
+        """Otome Game: terminado hace meses según la fecha de fin de AniList."""
+        from bot.services.airing import Airing
+        manual = "https://paste.pastes.example/?v=22"
+        self.cd.manual = [(manual, "Otome Game - Pastes! Calidad")]
+        async def finished_long_ago(title):
+            return Airing(7, "FINISHED", None, None, 12, ended_at=datetime(2024, 6, 23, tzinfo=MADRID).timestamp())
+        self.airing.lookup = finished_long_ago
+        await self.activate()
+        self.assertNotIn(manual, {w["watch_url"] for w in self.automator.synced[-1]})
+
+    async def test_anilist_is_asked_once_per_ttl(self):
+        calls = []
+        real = self.airing.lookup
+        async def counting(title):
+            calls.append(title)
+            return await real(title)
+        self.airing.lookup = counting
+        self.cd.manual = [("https://paste.pastes.example/?v=22", "Ranma - Pastes! Calidad")]
+        await self.activate()
+        await self.k.tracker.sync_automator()
+        self.assertEqual(calls.count("Ranma"), 1)            # sin el sufijo y una sola vez
+
+    async def test_changedetection_down_does_not_break_the_list(self):
+        async def broken():
+            raise ChangeDetectionError("HTTP 500")
+        await self.activate()
+        self.cd.site_watches = broken
+        await self.k.tracker.sync_automator()
+        self.assertEqual(len(self.automator.synced[-1]), 1)
+
+
+class TestChangeDetectionSiteWatches(unittest.IsolatedAsyncioTestCase):
+    async def test_only_site_pastes_with_their_titles(self):
+        from bot.services.changedetection import ChangeDetectionClient
+        cd = ChangeDetectionClient("http://cd", "k")
+        async def fake_call(method, path, body=None):
+            return {"a": {"url": "https://paste.pastes.example/?v=7", "title": "Ranma - Pastes! Calidad"},
+                    "b": {"url": "https://paste.pastes.example/?v=8", "title": None},
+                    "c": {"url": "https://www.patreon.com/x", "title": "otra cosa"}}
+        cd._call = fake_call
+        self.assertEqual(await cd.site_watches(), [("https://paste.pastes.example/?v=7", "Ranma - Pastes! Calidad"),
+                                                   ("https://paste.pastes.example/?v=8", "")])
+
+
+class TestAniListEndDate(unittest.TestCase):
+    def test_end_date(self):
+        from bot.services.airing import Airing
+        a = Airing.from_media({"id": 1, "status": "FINISHED", "endDate": {"year": 2024, "month": 6, "day": 23}})
+        self.assertEqual(datetime.fromtimestamp(a.ended_at).date().isoformat(), "2024-06-23")
+        partial = Airing.from_media({"id": 1, "status": "FINISHED", "endDate": {"year": 2024, "month": 2}})
+        self.assertEqual(datetime.fromtimestamp(partial.ended_at).date().isoformat(), "2024-02-29")
+        self.assertIsNone(Airing.from_media({"id": 1, "status": "RELEASING", "endDate": {}}).ended_at)

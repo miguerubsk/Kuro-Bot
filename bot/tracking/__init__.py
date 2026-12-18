@@ -56,6 +56,7 @@ RESYNC_EVERY = 10 * 60              # reintento de la lista del Drive si no lleg
 K_DRIVE_SYNCED = "drive_watches_synced"
 K_CD_MINUTES = "cd_check_minutes"   # intervalo con el que están los watches de change-detection
 FINISHED_GRACE = 14 * 24 * 3600     # AniList dice «terminado», pero puede faltar subir el último
+CD_AIRING_TTL = 12 * 3600           # cada cuánto se pregunta a AniList por las fichas de change-detection
 ANILIST_PAUSE = 3                   # entre anime y anime del repaso: AniList limita a ~30 consultas por minuto
 
 
@@ -322,14 +323,72 @@ class Tracker:
             return ok
 
     async def _drive_watches(self) -> list[dict]:
-        """Un watch por URL de los seguimientos activos, con su título y su ventana."""
+        """
+        Un watch por URL de los seguimientos activos, con su título y su ventana;
+        y, además, las fichas que se vigilan a mano en change-detection (sin
+        ventana: Anime-Automator las mira hasta que llega un capítulo). Así el
+        Drive cubre también lo que change-detection deja de comprobar.
+        """
         out: dict[str, dict] = {}
         for t in self.k.db.track_list():
             if t.paste_url not in out:
                 out[t.paste_url] = {"watch_url": t.paste_url, "title": t.watch_title or await self._backfill_title(t),
                                     "schedule": Schedule.from_dict(t.schedule).to_dict() if t.schedule else {},
                                     "timezone": self.tz_name}
+        for url, title in await self._cd_only(set(out)):
+            schedule = await self._cd_schedule(url, title)
+            if schedule is not None:     # None: ya no está en emisión
+                out[url] = {"watch_url": url, "title": title, "schedule": schedule, "timezone": self.tz_name}
         return list(out.values())
+
+    async def _cd_schedule(self, url: str, title: str) -> dict | None:
+        """
+        La ventana de una ficha de change-detection según AniList (como la de un
+        seguimiento), {} si no se sabe, o None si ya terminó hace más de
+        FINISHED_GRACE (no merece la pena vigilarla). AniList, una vez cada
+        CD_AIRING_TTL por ficha.
+        """
+        key, now = f"cd_airing:{url}", time.time()
+        info = self.k.db.kv_get(key) or {}
+        if now - info.get("checked", 0) > CD_AIRING_TTL:
+            name = title.replace(site.TITLE_SUFFIX.strip(), "").strip(" -") if site.TITLE_SUFFIX.strip() else title
+            found = await self.airing.lookup(name)
+            finished = bool(found and found.status == "FINISHED")
+            # desde cuándo está terminado: la fecha de fin de AniList o, si no la da, desde que se vio
+            since = (found.ended_at or info.get("finished_since") or now) if finished else None
+            info = {"checked": now, "status": found.status if found else "",
+                    "next_at": found.next_at if found else None, "finished_since": since}
+            self.k.db.kv_set(key, info)
+        if info.get("finished_since") and now - info["finished_since"] > FINISHED_GRACE:
+            return None
+        return Schedule.from_airing(info["next_at"], self.tz, self.window).to_dict() if info.get("next_at") else {}
+
+    async def _cd_only(self, known: set[str]) -> list[tuple[str, str]]:
+        """Fichas de change-detection que no son seguimientos de Kuro, con su título (o el de la ficha)."""
+        if not self.cd.enabled:
+            return []
+        try:
+            watches = await self.cd.site_watches()
+        except ChangeDetectionError as ex:
+            log.warning("No pude leer los watches de change-detection para el Drive: %s", ex)
+            return []
+        out = []
+        for url, title in watches:
+            if url not in known:
+                title = title or await self._page_title(url)
+                if title:
+                    out.append((url, title))
+        return out
+
+    async def _page_title(self, url: str) -> str:
+        """El <title> de una ficha (lo sabe Anime-Automator), guardado para no preguntar cada vez."""
+        key = f"page_title:{url}"
+        title = self.k.db.kv_get(key) or ""
+        if not title:
+            title = ((await self.k.automator.check_library(url)).get("title") or "").strip()
+            if title:
+                self.k.db.kv_set(key, title)
+        return title
 
     async def _backfill_title(self, t) -> str:
         """Seguimientos de antes, sin título del watch: se calcula una vez y se guarda en todos los de esa URL."""
