@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 from bot.core.models import TrackStatus
 from bot.handlers.orders import Decision, Pick, PickAll
 from bot.handlers.search import FreeText
-from bot.handlers.tracking import Seguimientos, TrackDecision, TrackNo, TrackStop, TrackYes
+from bot.handlers.tracking import Seguimientos, TrackCard, TrackDecision, TrackNo, TrackPage, TrackStop, TrackYes
 from bot.services.airing import Airing
 from bot.services.changedetection import FILTER, ChangeDetectionClient, ChangeDetectionError
 from bot.services.site import PostInfo
@@ -186,12 +186,25 @@ class TestTrackingFlow(TrackingTest):
         self.assertEqual(schedule.weekday, 3)
         self.assertIn("📡", self.bot.to(CLIENT)[-1].text)
 
+        # /seguimientos: una página con portada y un botón por anime; cada uno abre su ficha
         await self.type(Seguimientos, CLIENT)
         listing = self.bot.to(CLIENT)[-1]
-        self.assertEqual(self.buttons(listing), ["tks:1"])
+        self.assertIsNotNone(listing.photo)
+        self.assertEqual(self.buttons(listing), ["tkf:1"])
+        self.assertIn("Anime A", listing.text)
+        await self.press(TrackCard, CLIENT, "tkf:1", message=listing)
+        self.assertEqual(self.buttons(listing), ["tks:1", f"tkp:{CLIENT}"])
+        self.assertIn("Sinopsis", listing.text)
+        self.assertIn("los jueves", listing.text)
+        await self.press(TrackPage, CLIENT, f"tkp:{CLIENT}", message=listing)   # volver
+        self.assertEqual(self.buttons(listing), ["tkf:1"])
+        await self.press(TrackCard, CLIENT, "tkf:1", message=listing)
         await self.press(TrackStop, CLIENT, "tks:1", message=listing)
         self.assertEqual(self.cd.deleted, ["w1"])
         self.assertEqual(self.k.db.track_get(1).status, TrackStatus.ENDED)
+        self.assertTrue(said("track_stopped", listing.text.split("\n\n")[0]))
+        self.assertTrue(said("track_none", listing.text.split("\n\n")[1]))
+        self.assertEqual(self.buttons(listing), [])
 
     async def test_no_offer_when_not_airing_or_disabled(self):
         await self.press(Pick, CLIENT, "pick:12")
@@ -286,15 +299,47 @@ class TestTrackingFlow(TrackingTest):
         self.assertEqual(self.k.db.track_counted(CLIENT), 1)
         await self.type(Seguimientos, CLIENT)
         self.assertIn("no gasta cupo", self.bot.to(CLIENT)[-1].text)
+        self.assertEqual(self.buttons(self.bot.to(CLIENT)[-1]), ["tkf:3", "tkf:1"])   # solo su página
 
-        # el admin ve de quién es cada uno
+        # el admin ve una página por persona, con su nombre arriba
         await self.type(Seguimientos, ADMIN)
         listing = self.bot.to(ADMIN)[-1]
-        texts = [b.text for row in listing.reply_markup.inline_keyboard for b in row]
-        self.assertEqual(sum(t.endswith(" · Anime A") for t in texts), 2)   # el mismo anime, dos personas
-        self.assertTrue(any(t.startswith(f"🗑 User{CLIENT} · ") for t in texts), texts)
-        self.assertTrue(any(t.startswith(f"🗑 User{other} · ") for t in texts), texts)
+        self.assertIn(f"👤 <b>User{CLIENT}</b>", listing.text)
+        self.assertEqual(self.buttons(listing), ["tkf:3", "tkf:1", f"tkp:{other}", "noop", f"tkp:{other}"])
+        await self.press(TrackPage, ADMIN, f"tkp:{other}", message=listing)
+        self.assertIn(f"👤 <b>User{other}</b>", listing.text)
+        self.assertEqual(self.buttons(listing), ["tkf:2", f"tkp:{CLIENT}", "noop", f"tkp:{CLIENT}"])
+        # la ficha de otro: el admin puede verla y quitarla
+        await self.press(TrackCard, ADMIN, "tkf:2", message=listing)
         self.assertIn(f"👤 User{other}", listing.text)
+        await self.press(TrackStop, ADMIN, "tks:2", message=listing)
+        self.assertEqual(self.k.db.track_get(2).status, TrackStatus.ENDED)
+        self.assertIn(f"👤 <b>User{CLIENT}</b>", listing.text)   # ya no le queda nada: la página siguiente
+
+        # un cliente no puede ver la página de otro
+        q = await self.press(TrackPage, CLIENT, f"tkp:{other}")
+        self.assertTrue(q.answers[-1][1])
+
+    async def test_old_text_list_still_stops(self):
+        """Los listados de antes (texto con 🗑) siguen en los chats: el botón funciona y llega la página nueva."""
+        await self.press(Pick, ADMIN, "pick:11")
+        await self.press(TrackYes, ADMIN, "tky:1", message=self.offer_msg(ADMIN))
+        old = self.bot._record(ADMIN, "📡 lista vieja", {})
+        await self.press(TrackStop, ADMIN, "tks:1", message=old)
+        self.assertTrue(said("track_stopped", old.text))
+        self.assertEqual(self.k.db.track_get(1).status, TrackStatus.ENDED)
+        self.assertTrue(said("track_none", self.bot.to(ADMIN)[-1].text))
+
+    async def test_card_from_an_old_text_message_comes_as_a_new_card(self):
+        await self.press(Pick, ADMIN, "pick:11")
+        await self.press(TrackYes, ADMIN, "tky:1", message=self.offer_msg(ADMIN))
+        old = self.bot._record(ADMIN, "📡 lista vieja", {})
+        await self.press(TrackCard, ADMIN, "tkf:1", message=old)
+        card = self.bot.to(ADMIN)[-1]
+        self.assertIsNot(card, old)
+        self.assertIsNotNone(card.photo)
+        self.assertEqual(self.buttons(card), ["tks:1", f"tkp:{ADMIN}"])
+        self.assertIn("👤 tú", card.text)
 
     def test_short_name(self):
         from bot.handlers.tracking import short_name
@@ -506,6 +551,49 @@ class TestAcceptAndStop(TrackingTest):
         await self.press(TrackStop, ADMIN, "tks:1")
         self.assertTrue(any(said("track_admin_delete_failed", m.text) for m in self.bot.to(ADMIN)))
         self.assertEqual(self.k.db.track_get(1).status, TrackStatus.ENDED)
+
+
+class TestTrackPages(unittest.TestCase):
+    """Las piezas de /seguimientos, sin Telegram."""
+
+    @staticmethod
+    def track(tid, chat_id, user, title="Anime", **kw):
+        from bot.core.models import Tracking
+        return Tracking(tid, chat_id, user, tid, title, "u", "p", TrackStatus.ACTIVE, 0.0, **kw)
+
+    def test_my_page_first_and_then_by_name(self):
+        from bot.ui.tracks import Page
+        items = [self.track(1, 3, "Zoe"), self.track(2, 1, "Ana"), self.track(3, 2, "bea")]
+        page = Page.of(items, viewer=3, owner=None, admin=True)
+        self.assertEqual((page.owners, page.owner, page.who), ([3, 1, 2], 3, "tú"))
+        self.assertEqual(Page.of(items, 3, 2, admin=True).who, "bea")
+        self.assertEqual(Page.of(items, 3, 99, admin=False).who, "")   # el cliente no ve nombres
+
+    def test_the_whole_list_while_it_fits_exactly(self):
+        from bot.core.text import plain
+        from bot.ui.cards import CAPTION_MAX
+        from bot.ui.tracks import Page
+        page = Page(1, [self.track(1, 1, "Ana", schedule={"weekday": 3, "start_min": 0, "hours": 24})], [1])
+        bare = plain(page.caption("", "", "", admin=False))
+        head = "x" * (CAPTION_MAX - len(bare))
+        self.assertIn("los jueves", page.caption(head, "", "", admin=False))           # cabe justo
+        self.assertNotIn("los jueves", page.caption(head + "x", "", "", admin=False))   # uno más: solo títulos
+
+    def test_shared_is_only_told_to_the_client(self):
+        from bot.ui.tracks import Page
+        page = Page(1, [self.track(1, 1, "Ana", shared=True)], [1])
+        self.assertIn("no gasta cupo", page.caption("", "", "", admin=False))
+        self.assertNotIn("no gasta cupo", page.caption("", "", "", admin=True))
+
+    def test_card_caption_fits_telegram(self):
+        from bot.core.text import plain
+        from bot.services.site import Details
+        from bot.ui.cards import CAPTION_MAX
+        from bot.ui.tracks import card_caption
+        text = card_caption(self.track(1, 1, "Ana", title="T" * 80), Details(synopsis="palabra " * 400), "Ana")
+        self.assertLessEqual(len(plain(text)), CAPTION_MAX)
+        self.assertGreater(len(plain(text)), CAPTION_MAX - 20)
+        self.assertIn("(Sin sinopsis", card_caption(self.track(1, 1, "Ana"), None))
 
 
 class TestLoop(TrackingTest):

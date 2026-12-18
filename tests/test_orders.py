@@ -9,6 +9,7 @@ from bot.handlers.admin import Alta, ResetCupo
 from bot.handlers.orders import Pick, PickAll
 from bot.handlers.search import FreeText
 from bot.handlers.torrent import TorrentPick
+from bot.core.text import plain
 from bot.handlers.tracking import Seguimientos
 from bot.services.site import Details, PostInfo, SearchResult
 from bot.ui.cards import CAPTION_MAX, caption
@@ -238,6 +239,19 @@ class TestTrackingList(KuroTest):
         text = self.bot.to(CLIENT)[-1].text
         self.assertIn("⏳ pendiente del miauestro", text)
         self.assertIn("⚠️ falló al crearse", text)
+
+    async def test_a_long_list_fits_in_the_caption(self):
+        """Telegram corta los pies de foto en 1024: con muchos, solo los títulos (los botones están todos)."""
+        self.make(tracking_sources=frozenset({"drive"}))
+        for i in range(40):
+            post = PostInfo(100 + i, f"Un anime con un título bastante largo número {i}", "u", f"https://paste/{i}",
+                            "1", True, "")
+            tid = self.k.db.track_add(ADMIN, "Yo", post)
+            self.k.db.track_update(tid, status="active")
+        await self.type(Seguimientos, ADMIN)
+        page = self.bot.to(ADMIN)[-1]
+        self.assertLessEqual(len(plain(page.text)), 1024)
+        self.assertEqual(len(self.buttons(page)), 40)
 
 
 class TestPureHelpers(KuroTest):

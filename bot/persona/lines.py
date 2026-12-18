@@ -960,8 +960,8 @@ LINES: dict[str, list[str]] = {
         "📡 Lo que vigilo cada semana ({count}):",
     ],
     "track_list_limit": [
-        "\nOcupas {count} de {limit} guardias, {voc}. 🗑 para quitar una.",
-        "\n{count} de {limit} guardias usadas. Con 🗑 me bajo del tejado.",
+        "\nOcupas {count} de {limit} guardias, {voc}. Toca una para ver su ficha o quitarla.",
+        "\n{count} de {limit} guardias usadas. En la ficha de cada una, 🗑 y me bajo del tejado.",
     ],
     "track_disabled": [
         "📡 Ahora mismo no puedo hacer guardias, {voc}: la torre de vigilancia está cerrada.",

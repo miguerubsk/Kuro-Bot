@@ -63,7 +63,7 @@ def caption(choice: Choice, d: Details) -> str:
             head += f"\n<i>{e(extra)}</i>"
             plain_len += 1 + len(extra)
     syn = d.synopsis or "(Sin sinopsis, nya. Habrá que fiarse del título.)"
-    return f"{head}\n\n{e(_cut(syn, CAPTION_MAX - plain_len - 2))}"
+    return f"{head}\n\n{e(cut(syn, CAPTION_MAX - plain_len - 2))}"
 
 
 def _facts(choice: Choice, d: Details) -> list[str]:
@@ -77,7 +77,7 @@ def _facts(choice: Choice, d: Details) -> list[str]:
     return facts + [x for x in (d.season or d.premiere[:4], d.video, d.note) if x]
 
 
-def _cut(text: str, room: int) -> str:
+def cut(text: str, room: int) -> str:
     """Si no cabe, se corta por una palabra y se termina en «…»."""
     if len(text) <= room:
         return text
@@ -111,22 +111,31 @@ class CardDeck:
     def __init__(self, covers: CoverCache):
         self.covers = covers
 
-    async def _render(self, deck: Deck, cid: int, idx: int):
+    @staticmethod
+    def _render(deck: Deck, cid: int, idx: int):
         ch = deck.items[idx]
         d = deck.details.get(ch.pid) or Details()
-        url, photo = await self.covers.photo(d)
-        return url, photo, caption(ch, d), keyboard(cid, idx, deck)
+        return d, caption(ch, d), keyboard(cid, idx, deck)
 
     async def send(self, bot, chat_id: int, session: ChatSession, choices: list[Choice], details: dict,
                    torrent: bool = False):
         deck = Deck(choices, details, {} if torrent else session.groups, torrent)
         cid = session.add_deck(deck)
-        url, photo, text, kb = await self._render(deck, cid, 0)
+        await self.post(bot, chat_id, *self._render(deck, cid, 0))
+
+    async def show(self, query, deck: Deck, cid: int, idx: int):
+        await self.replace(query, *self._render(deck, cid, idx))
+
+    # ------------------------------------------- cualquier ficha (portada + texto)
+    async def post(self, bot, chat_id: int, d: Details | None, text: str, kb):
+        """Manda una ficha nueva con la portada de `d` (o la de repuesto)."""
+        url, photo = await self.covers.photo(d)
         msg = await bot.send_photo(chat_id, photo, caption=text, parse_mode=ParseMode.HTML, reply_markup=kb)
         self.covers.remember(url, msg)
 
-    async def show(self, query, deck: Deck, cid: int, idx: int):
-        url, photo, text, kb = await self._render(deck, cid, idx)
+    async def replace(self, query, d: Details | None, text: str, kb):
+        """Cambia la ficha del mensaje del botón por otra."""
+        url, photo = await self.covers.photo(d)
         try:
             msg = await query.edit_message_media(InputMediaPhoto(photo, caption=text, parse_mode=ParseMode.HTML),
                                                  reply_markup=kb)

@@ -1,14 +1,8 @@
 """Seguimiento semanal: aceptar/rechazar la oferta, la decisión del admin, /seguimientos y dejar de seguir."""
 
-import re
-
-from telegram import InlineKeyboardMarkup
-
 from ..core.models import TrackStatus
-from ..core.text import e, plain
 from ..tracking import Tracker
-from ..tracking.schedule import Schedule
-from ..ui.keyboards import button
+from ..ui.tracks import CARD, LISTED, PAGE, Page, card_caption, card_keyboard, short_name  # noqa: F401
 from .base import HTML, Access, ButtonCommand, ChatCommand, register
 
 
@@ -82,16 +76,45 @@ class TrackStop(TrackButton):
     async def run(self, ctx, t):
         mine = t.chat_id == ctx.chat_id
         stopped = await self.k.tracker.stop(t, None if mine else "track_stopped_by_boss")
-        key = "track_stopped" if stopped else "track_gone"
-        text, kb = Seguimientos.render(self.k, ctx.chat_id)
-        await ctx.query.edit_message_text(ctx.say(key, title=t.title) + "\n\n" + text, parse_mode=HTML,
-                                          reply_markup=kb)
+        said = ctx.say("track_stopped" if stopped else "track_gone", title=t.title)
+        if not ctx.query.message.photo:
+            # un listado de antes (solo texto): se contesta ahí y llega la página nueva aparte
+            await ctx.query.edit_message_text(said, parse_mode=HTML)
+            return await Seguimientos.send(self.k, ctx)
+        await self.k.cards.replace(ctx.query, *await Seguimientos.page(self.k, ctx.chat_id, t.chat_id, intro=said))
 
 
-def short_name(user_name: str) -> str:
-    """«luis sagarvinaga (@Luisito_kun)» -> «@Luisito_kun» (o el nombre, si no tiene usuario)."""
-    m = re.search(r"\((@[^)]+)\)", user_name or "")
-    return m.group(1) if m else (user_name or "?").strip()
+@register
+class TrackCard(TrackButton):
+    """La ficha de un anime seguido, con sus botones."""
+    pattern = rf"^{CARD}:\d+$"
+    owner_only = False
+
+    async def run(self, ctx, t):
+        d = (await self.k.site.details([t.post_id])).get(t.post_id)
+        who = Page.of([t], ctx.chat_id, t.chat_id, admin=True).who if ctx.is_admin else ""
+        await _show(self.k, ctx, d, card_caption(t, d, who), card_keyboard(t))
+
+
+@register
+class TrackPage(ButtonCommand):
+    """Pasar de página (de persona) o volver de una ficha a su página."""
+    pattern = rf"^{PAGE}:-?\d+$"
+    auto_answer = False
+
+    async def execute(self, ctx):
+        owner = int(ctx.parts[0])
+        if owner != ctx.chat_id and not ctx.is_admin:
+            return await ctx.alert(ctx.say("not_authorized"))
+        await ctx.query.answer()
+        await _show(self.k, ctx, *await Seguimientos.page(self.k, ctx.chat_id, owner))
+
+
+async def _show(kuro, ctx, d, text, kb):
+    """En el mensaje del botón si es una ficha; si es un listado viejo de texto, en uno nuevo."""
+    if ctx.query.message.photo:
+        return await kuro.cards.replace(ctx.query, d, text, kb)
+    await kuro.cards.post(ctx.bot, ctx.chat_id, d, text, kb)
 
 
 @register
@@ -99,40 +122,26 @@ class Seguimientos(ChatCommand):
     names = ("seguimientos", "vigilar")
 
     @staticmethod
-    def render(kuro, chat_id: int) -> tuple[str, InlineKeyboardMarkup | None]:
+    async def page(kuro, chat_id: int, owner: int | None = None, intro: str = ""):
+        """(portada, texto, teclado) de la página de `owner` (o la primera) para quien mira desde `chat_id`."""
         say = kuro.persona.to(chat_id)
         admin = kuro.is_admin(chat_id)
-        if not kuro.tracker.enabled:
-            return say("track_disabled"), None
-        states = (TrackStatus.ACTIVE, TrackStatus.PENDING, TrackStatus.PROCESSING, TrackStatus.FAILED)
-        items = kuro.db.track_list(None if admin else chat_id, states)
+        items = kuro.db.track_list(None if admin else chat_id, LISTED) if kuro.tracker.enabled else []
         if not items:
-            return say("track_none"), None
-        lines, rows = [say("track_list_head", count=len(items))], []
-        for t in items:
-            line, row = Seguimientos._entry(kuro, t, admin)
-            lines.append(line)
-            rows.append(row)
-        if not admin:
-            lines.append(say("track_list_limit", count=kuro.db.track_counted(chat_id), limit=kuro.tracker.limit))
-        return "\n".join(lines), InlineKeyboardMarkup(rows)
-
-    STATE = {TrackStatus.ACTIVE: "", TrackStatus.PENDING: " — ⏳ pendiente del miauestro"}
+            text = say("track_none" if kuro.tracker.enabled else "track_disabled")
+            return None, "\n\n".join(x for x in (intro, text) if x), None
+        page = Page.of(items, chat_id, owner, admin)
+        foot = "" if admin else say("track_list_limit", count=kuro.db.track_counted(chat_id), limit=kuro.tracker.limit)
+        text = page.caption(say("track_list_head", count=len(page.items)), foot, intro, admin)
+        first = page.items[0].post_id
+        return (await kuro.site.details([first])).get(first), text, page.keyboard()
 
     @staticmethod
-    def _entry(kuro, t, admin: bool) -> tuple[str, list]:
-        """La línea de un seguimiento y su botón para dejarlo."""
-        state = Seguimientos.STATE.get(t.status, " — ⚠️ falló al crearse")
-        when = e(Schedule.from_dict(t.schedule).describe())
-        if admin:
-            # al admin le salen las de todos: cada línea y cada botón dicen de quién es
-            owner = "tú" if kuro.is_admin(t.chat_id) else short_name(t.user_name)
-            return (f"📡 <b>{e(t.title)}</b> · 👤 {e(owner)}\n    {when}{state}",
-                    [button(f"🗑 {owner} · {plain(t.title)}", f"{Tracker.STOP}:{t.id}", 48)])
-        shared = " — 🤝 compartida, no gasta cupo" if t.shared else ""
-        return (f"📡 <b>{e(t.title)}</b>\n    {when}{state}{shared}",
-                [button(f"🗑 {plain(t.title)}", f"{Tracker.STOP}:{t.id}", 40)])
+    async def send(kuro, ctx):
+        d, text, kb = await Seguimientos.page(kuro, ctx.chat_id)
+        if kb is None:
+            return await ctx.reply(text)
+        await kuro.cards.post(ctx.bot, ctx.chat_id, d, text, kb)
 
     async def execute(self, ctx):
-        text, kb = self.render(self.k, ctx.chat_id)
-        await ctx.reply(text, reply_markup=kb)
+        await self.send(self.k, ctx)
