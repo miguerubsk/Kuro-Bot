@@ -35,12 +35,15 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
-      OUT: ${{ runner.temp }}/release
+      #OUT: ${{ runner.temp }}/release
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0   # la versión cuenta los commits del día
 
+      - name: Configurar path
+        run: echo "OUT=$RUNNER_TEMP/release" >> "$GITHUB_ENV"
+        
       - name: Importar la subclave de firma
         env:
           GPG_SIGNING_KEY: ${{ secrets.GPG_SIGNING_KEY }}
