@@ -47,7 +47,7 @@ KEY_ARGS = {
     "track_list_limit": {"count", "limit"}, "track_admin_request": {"who", "title"},
     "track_admin_joined": {"who", "title"}, "track_admin_approved": {"title"}, "track_admin_rejected": {"title"},
     "track_admin_failed": {"title"}, "track_admin_ended": {"title"}, "track_admin_delete_failed": {"title"},
-    "track_admin_cd_retired": {"n"},
+    "track_admin_cd_retired": {"n"}, "track_admin_incomplete": {"title", "have", "total"},
     "lonely_back": {"days"}, "lonely_back_hurt": {"days"}, "lonely_back_drama": {"days"},
     "torrent_searching": {"title"}, "torrent_offer": {"title", "tag", "count", "ranges"}, "torrent_offer_movie": {"title"},
     "torrent_have": {"have"}, "torrent_none": {"title"},

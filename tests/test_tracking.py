@@ -110,6 +110,7 @@ class FakeAiring:
         self.next_at = datetime(2026, 11, 26, 17, 30, tzinfo=MADRID).timestamp()
         self.status = "RELEASING"
         self.exact_titles: dict[str, str] = {}   # título exacto -> estado en AniList
+        self.episodes: int | None = None         # capítulos que da AniList (None: no lo sabe)
 
     async def exact(self, title):
         st = self.exact_titles.get(title)
@@ -119,7 +120,7 @@ class FakeAiring:
         return Airing(42, self.status, self.next_at, 9, 12)
 
     async def by_id(self, anilist_id):
-        return Airing(42, self.status, self.next_at, 9, 12)
+        return Airing(42, self.status, self.next_at, 9, self.episodes)
 
 
 class AiringSite(FakeSite):
@@ -439,6 +440,62 @@ class TestMaintenance(TrackingTest):
         self.airing.status, self.airing.next_at = "FINISHED", None
         await self.k.tracker.maintain()
         self.assertEqual(self.k.db.track_get(1).status, TrackStatus.ACTIVE)   # dos semanas de margen
+
+
+class TestEndNeedsEveryEpisode(TrackingTest):
+    """No se deja de seguir hasta tener todos los capítulos que dice AniList (o pasado INCOMPLETE_LIMIT)."""
+
+    activate = TestMaintenance.activate
+
+    def library(self, have):
+        self.automator.library = {"status": "nothing_new", "have": have, "available": have, "folder": "X"}
+
+    async def finish(self):
+        await self.activate()
+        self.site.airing_ids, self.airing.status, self.airing.episodes = set(), "FINISHED", 12
+
+    async def test_waits_for_the_last_episode(self):
+        await self.finish()
+        self.library(11)
+        await self.k.tracker.maintain()
+        self.assertEqual(self.k.db.track_get(1).status, TrackStatus.ACTIVE)
+        self.library(12)
+        await self.k.tracker.maintain()
+        self.assertEqual(self.k.db.track_get(1).status, TrackStatus.ENDED)
+        self.assertFalse(any(said("track_admin_incomplete", m.text) for m in self.bot.to(ADMIN)))
+
+    async def test_library_unreachable_keeps_waiting(self):
+        await self.finish()
+        self.automator.library = {"status": "error", "message": "timeout"}
+        await self.k.tracker.maintain()
+        self.assertEqual(self.k.db.track_get(1).status, TrackStatus.ACTIVE)
+
+    async def test_gives_up_after_the_limit_and_tells_what_is_missing(self):
+        await self.finish()
+        self.library(10)
+        clock = SimpleNamespace(time=lambda: now)
+        now = 1_000_000.0
+        with mock.patch.object(tracking, "time", clock):
+            await self.k.tracker.maintain()
+            now += tracking.INCOMPLETE_LIMIT                  # justo en el plazo: aún espera
+            await self.k.tracker.maintain()
+            self.assertEqual(self.k.db.track_get(1).status, TrackStatus.ACTIVE)
+            now += 1
+            await self.k.tracker.maintain()
+        self.assertEqual(self.k.db.track_get(1).status, TrackStatus.ENDED)
+        notice = next(m.text for m in self.bot.to(ADMIN) if said("track_admin_incomplete", m.text))
+        self.assertIn("10", notice)
+        self.assertIn("12", notice)
+
+    async def test_waiting_starts_again_for_a_new_end(self):
+        """El plazo cuenta desde que se vio terminado e incompleto, y se olvida al acabar."""
+        await self.finish()
+        self.library(10)
+        await self.k.tracker.maintain()
+        self.library(12)
+        await self.k.tracker.maintain()
+        self.assertEqual(self.k.db.track_get(1).status, TrackStatus.ENDED)
+        self.assertIsNone(self.k.db.kv_get(f"track_incomplete_since:{self.k.db.track_get(1).paste_url}"))
 
 
 class TestMaintenanceEdges(TrackingTest):
