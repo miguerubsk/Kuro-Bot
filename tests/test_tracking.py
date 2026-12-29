@@ -435,15 +435,25 @@ class TestMaintenance(TrackingTest):
         await self.k.tracker.maintain()
         self.assertEqual(self.k.db.track_get(1).status, TrackStatus.ENDED)
 
-    async def test_anilist_finished_waits_for_the_site(self):
+    async def test_anilist_finished_ends_at_once_without_episode_count(self):
         await self.activate()
-        self.airing.status, self.airing.next_at = "FINISHED", None
+        self.airing.status, self.airing.next_at = "FINISHED", None   # la web aún lo marca: da igual
         await self.k.tracker.maintain()
-        self.assertEqual(self.k.db.track_get(1).status, TrackStatus.ACTIVE)   # dos semanas de margen
+        self.assertEqual(self.k.db.track_get(1).status, TrackStatus.ENDED)
+
+
+    async def test_anilist_unsure_follows_the_site(self):
+        await self.activate()
+        self.airing.status = "HIATUS"                    # ni emitiéndose ni terminado: manda la web
+        await self.k.tracker.maintain()
+        self.assertEqual(self.k.db.track_get(1).status, TrackStatus.ACTIVE)
+        self.site.airing_ids = set()
+        await self.k.tracker.maintain()
+        self.assertEqual(self.k.db.track_get(1).status, TrackStatus.ENDED)
 
 
 class TestEndNeedsEveryEpisode(TrackingTest):
-    """No se deja de seguir hasta tener todos los capítulos que dice AniList (o pasado INCOMPLETE_LIMIT)."""
+    """Se deja de seguir en cuanto están todos los capítulos que dice AniList, y no antes."""
 
     activate = TestMaintenance.activate
 
@@ -462,7 +472,6 @@ class TestEndNeedsEveryEpisode(TrackingTest):
         self.library(12)
         await self.k.tracker.maintain()
         self.assertEqual(self.k.db.track_get(1).status, TrackStatus.ENDED)
-        self.assertFalse(any(said("track_admin_incomplete", m.text) for m in self.bot.to(ADMIN)))
 
     async def test_library_unreachable_keeps_waiting(self):
         await self.finish()
@@ -470,32 +479,31 @@ class TestEndNeedsEveryEpisode(TrackingTest):
         await self.k.tracker.maintain()
         self.assertEqual(self.k.db.track_get(1).status, TrackStatus.ACTIVE)
 
-    async def test_gives_up_after_the_limit_and_tells_what_is_missing(self):
+    async def test_never_gives_up_while_episodes_are_missing(self):
         await self.finish()
         self.library(10)
         clock = SimpleNamespace(time=lambda: now)
         now = 1_000_000.0
         with mock.patch.object(tracking, "time", clock):
-            await self.k.tracker.maintain()
-            now += tracking.INCOMPLETE_LIMIT                  # justo en el plazo: aún espera
-            await self.k.tracker.maintain()
-            self.assertEqual(self.k.db.track_get(1).status, TrackStatus.ACTIVE)
-            now += 1
-            await self.k.tracker.maintain()
-        self.assertEqual(self.k.db.track_get(1).status, TrackStatus.ENDED)
-        notice = next(m.text for m in self.bot.to(ADMIN) if said("track_admin_incomplete", m.text))
-        self.assertIn("10", notice)
-        self.assertIn("12", notice)
+            for _ in range(3):
+                await self.k.tracker.maintain()
+                now += 365 * 24 * 3600
+        self.assertEqual(self.k.db.track_get(1).status, TrackStatus.ACTIVE)
 
-    async def test_waiting_starts_again_for_a_new_end(self):
-        """El plazo cuenta desde que se vio terminado e incompleto, y se olvida al acabar."""
-        await self.finish()
-        self.library(10)
-        await self.k.tracker.maintain()
+    async def test_ends_as_soon_as_complete_even_if_the_site_still_marks_it(self):
+        await self.activate()
+        self.airing.status, self.airing.episodes = "FINISHED", 12
         self.library(12)
         await self.k.tracker.maintain()
         self.assertEqual(self.k.db.track_get(1).status, TrackStatus.ENDED)
-        self.assertIsNone(self.k.db.kv_get(f"track_incomplete_since:{self.k.db.track_get(1).paste_url}"))
+
+    async def test_still_releasing_never_ends_even_with_the_count_reached(self):
+        """Mientras AniList lo da en emisión, su número de capítulos puede quedarse corto."""
+        await self.finish()
+        self.airing.status = "RELEASING"
+        self.library(12)
+        await self.k.tracker.maintain()
+        self.assertEqual(self.k.db.track_get(1).status, TrackStatus.ACTIVE)
 
 
 class TestMaintenanceEdges(TrackingTest):
@@ -505,18 +513,10 @@ class TestMaintenanceEdges(TrackingTest):
         if chat != ADMIN:
             await self.press(TrackDecision, ADMIN, "tka:1", message=self.track_admin_msg())
 
-    async def test_anilist_finished_ends_after_two_weeks(self):
+    async def test_admin_own_tracking_ends_with_the_follower_notice_only(self):
         await self.activate()
         self.airing.status, self.airing.next_at = "FINISHED", None
-        clock = SimpleNamespace(time=lambda: now)
-        now = 1_000_000.0
-        with mock.patch.object(tracking, "time", clock):
-            await self.k.tracker.maintain()
-            now += tracking.FINISHED_GRACE - 60
-            await self.k.tracker.maintain()
-            self.assertEqual(self.k.db.track_get(1).status, TrackStatus.ACTIVE)
-            now += 120
-            await self.k.tracker.maintain()
+        await self.k.tracker.maintain()
         self.assertEqual(self.k.db.track_get(1).status, TrackStatus.ENDED)
         # el miauestro lo seguía solo: le basta con el aviso de seguidor
         self.assertTrue(said("track_ended", self.bot.to(ADMIN)[-1].text))

@@ -55,8 +55,7 @@ MAINTAIN_EVERY = 12 * 3600
 RESYNC_EVERY = 10 * 60              # reintento de la lista del Drive si no llegó
 K_DRIVE_SYNCED = "drive_watches_synced"
 K_CD_MINUTES = "cd_check_minutes"   # intervalo con el que están los watches de change-detection
-FINISHED_GRACE = 14 * 24 * 3600     # AniList dice «terminado», pero puede faltar subir el último
-INCOMPLETE_LIMIT = 30 * 24 * 3600   # terminado pero sin todos los capítulos: cuánto se sigue esperando
+FINISHED_GRACE = 14 * 24 * 3600     # ficha de change-detection ya terminada: cuánto sigue yendo al Drive
 CD_AIRING_TTL = 12 * 3600           # cada cuánto se pregunta a AniList por las fichas de change-detection
 ANILIST_PAUSE = 3                   # entre anime y anime del repaso: AniList limita a ~30 consultas por minuto
 
@@ -484,65 +483,40 @@ class Tracker:
             log.warning("No pude releer %s para el seguimiento: %s", first.post_url, ex)
             return
         info = await self.airing.by_id(first.anilist_id) if first.anilist_id else None
-        if self._finished(url, post, info):
-            if await self._complete(url, first, info):
+        if self._finished(post, info):
+            if await self._complete(first, info):
                 await self._end(ts)
         else:
             await self._reschedule(ts, await self._fresh_schedule(first, info))
 
-    def _finished(self, url: str, post, info) -> bool:
+    @staticmethod
+    def _finished(post, info) -> bool:
         """
-        Se acaba si la web ya no lo marca en emisión y AniList no dice que se
-        siga emitiendo; si la web aún lo marca pero AniList lo da por
-        terminado, se espera FINISHED_GRACE (puede faltar subir el último).
+        Ha terminado si AniList no lo da por emitiéndose y, o bien lo da por
+        terminado, o bien la web ya no lo marca en emisión.
         """
         status = info.status if info else None
-        if status == "RELEASING":
-            return False
-        if not post.airing:
-            return True
-        if status != "FINISHED":
-            return False
-        key = f"track_finished_since:{url}"
-        since = self.k.db.kv_get(key) or time.time()
-        self.k.db.kv_set(key, since)
-        return time.time() - since > FINISHED_GRACE
+        return status != "RELEASING" and (status == "FINISHED" or not post.airing)
 
-    async def _complete(self, url: str, t, info) -> bool:
+    async def _complete(self, t, info) -> bool:
         """
         ¿Ya están en la biblioteca todos los capítulos que da AniList? Si AniList
         no sabe cuántos son, vale con que haya terminado. Si faltan (o
-        Anime-Automator no contesta), se sigue esperando hasta INCOMPLETE_LIMIT
-        desde que se vio así; entonces se acaba y se le dice al admin qué falta.
+        Anime-Automator no contesta), se sigue vigilando, sin plazo.
         """
         total = info.episodes if info else None
         if not total:
             return True
         have = await self._have(t)
-        key = f"track_incomplete_since:{url}"
         if have is not None and have >= total:
-            self.k.db.kv_set(key, None)
             return True
-        if not self._waited_too_long(key):
-            log.info("%s ha terminado, pero hay %s de %s capítulos: sigo vigilando", t.title, have, total)
-            return False
-        await self.k.messenger.send(self.k.admin, self._say("track_admin_incomplete", self.k.admin, title=t.title,
-                                                            have="?" if have is None else have, total=total))
-        return True
+        log.info("%s ha terminado, pero hay %s de %s capítulos: sigo vigilando", t.title, have, total)
+        return False
 
     async def _have(self, t) -> int | None:
         """Cuántos capítulos hay en la biblioteca (None si Anime-Automator no lo sabe decir)."""
         lib = await self.k.automator.check_library(t.paste_url, title=t.title)
         return lib.get("have") if lib.get("status") in ("nothing_new", "missing", "in_progress") else None
-
-    def _waited_too_long(self, key: str) -> bool:
-        """Apunta desde cuándo se espera; pasado INCOMPLETE_LIMIT, se olvida y dice que sí."""
-        since = self.k.db.kv_get(key) or time.time()
-        if time.time() - since <= INCOMPLETE_LIMIT:
-            self.k.db.kv_set(key, since)
-            return False
-        self.k.db.kv_set(key, None)
-        return True
 
     async def _end(self, ts: list):
         first = ts[0]
